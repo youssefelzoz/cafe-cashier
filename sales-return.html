@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>استرداد وإلغاء الطلبات - Casablanca Cafe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Noto+Sans+Arabic:wght@100..900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="sidebar.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="rbac.js"></script>
+    <style>
+        :root {
+            --primary: #facc15;
+            --primary-hover: #eab308;
+            --bg-dark: #2b2420;
+            --bg-panel: #382b27;
+            --text-main: #f5f5f4;
+            --text-muted: #a8a29e;
+            --border-color: #44403c;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --info: #3b82f6;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: "Noto Sans Arabic", sans-serif !important;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            max-width: 100vw;
+            overflow-x: hidden !important;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+        }
+
+        body.is-cashier .admin-only {
+            display: none !important;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #5a4b42;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52403a;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            max-width: 1100px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .page-title {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--danger);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .search-card {
+            background: var(--bg-panel);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 12px 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            color: var(--text-main);
+            outline: none;
+            transition: 0.3s;
+            font-family: inherit;
+        }
+
+        .search-input:focus {
+            border-color: var(--danger);
+        }
+
+        .btn-search {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: 0.3s;
+        }
+
+        .btn-search:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        #orderDetailsPanel {
+            display: none;
+        }
+
+        .order-info-card {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px dashed var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .order-info-card span {
+            color: var(--text-main);
+            font-weight: bold;
+        }
+
+        .table-card {
+            background: var(--bg-panel);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        .table-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--warning);
+            margin-bottom: 15px;
+            border-bottom: 1px dashed var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        th {
+            background: rgba(0, 0, 0, 0.2);
+            color: var(--text-muted);
+            padding: 15px;
+            text-align: center;
+            border-bottom: 2px solid var(--border-color);
+            font-size: 0.95rem;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            text-align: center;
+            vertical-align: middle;
+            color: var(--text-main);
+        }
+
+        .return-qty-input {
+            width: 70px;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--danger);
+            color: white;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        .return-qty-input:focus {
+            outline: none;
+            box-shadow: 0 0 5px rgba(239, 68, 68, 0.5);
+        }
+
+        .return-qty-input:disabled {
+            border-color: var(--border-color);
+            color: var(--text-muted);
+            opacity: 0.5;
+        }
+
+        .refund-summary {
+            background: rgba(239, 68, 68, 0.05);
+            border: 1px solid var(--danger);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .refund-text {
+            color: var(--text-main);
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .refund-amount {
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--danger);
+        }
+
+        .btn-confirm-refund {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: 0.3s;
+        }
+
+        .btn-confirm-refund:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        .items-list-badge {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            background: rgba(0, 0, 0, 0.2);
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            margin: 2px;
+        }
+
+        .btn-sales {
+            background: transparent;
+            border: 1px solid var(--danger);
+            padding: 10px 20px;
+            border-radius: 8px;
+            color: var(--danger);
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: 0.3s;
+        }
+
+        .btn-sales:hover {
+            background: rgba(255, 0, 0, 0.05);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="sidebar-container"></div>
+
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title"><i class="bi bi-arrow-return-left"></i> استرداد وإلغاء طلب</h1>
+            <button class="btn-sales" onclick="window.location.href='sales.html'"><i class="bi bi-card-list"></i>
+                العودة للسجل</button>
+        </div>
+
+        <!-- البحث -->
+        <div class="search-card">
+            <input type="number" id="orderIdInput" class="search-input" placeholder="أدخل رقم الطلب المراد استرداده..."
+                onkeypress="if(event.key === 'Enter') loadOrder()">
+            <button class="btn-search" onclick="loadOrder()"><i class="bi bi-search"></i> بحث عن الطلب</button>
+        </div>
+
+        <!-- تفاصيل الطلب للاسترداد -->
+        <div id="orderDetailsPanel">
+            <div class="order-info-card">
+                <div>رقم الطلب: <span id="lblOrderId">-</span></div>
+                <div>التاريخ: <span id="lblOrderDate">-</span></div>
+                <div>الكاشير: <span id="lblOrderCashier">-</span></div>
+            </div>
+
+            <div class="table-card" style="border-color: var(--danger);">
+                <div class="table-title" style="color: var(--danger);"><i class="bi bi-box-seam"></i> محتويات الطلب
+                    (الكميات المتاحة للاسترداد)</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th width="30%">الصنف</th>
+                            <th width="15%">السعر</th>
+                            <th width="15%">الكمية الأصلية</th>
+                            <th width="20%">المتاح للاسترداد</th>
+                            <th width="20%">الكمية المراد إرجاعها</th>
+                        </tr>
+                    </thead>
+                    <tbody id="returnTableBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="refund-summary" style="margin-bottom: 30px;">
+                <div class="refund-text">إجمالي المبلغ المسترد للعميل:</div>
+                <div class="refund-amount"><span id="totalRefundAmount">0.00</span> ج.م</div>
+                <button class="btn-confirm-refund" onclick="confirmRefund()"><i class="bi bi-cash-stack"></i> تأكيد
+                    الاسترداد</button>
+            </div>
+        </div>
+
+        <!-- 🪄 سجل المرتجعات السابقة -->
+        <div class="table-card">
+            <div class="table-title"><i class="bi bi-clock-history"></i> سجل المرتجعات السابقة</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th width="15%">رقم الفاتورة</th>
+                        <th width="20%">تاريخ الاسترداد</th>
+                        <th width="40%">الأصناف المستردة</th>
+                        <th width="15%">المبلغ المسترد</th>
+                        <th width="10%">الكاشير</th>
+                    </tr>
+                </thead>
+                <tbody id="historyReturnsBody">
+                </tbody>
+            </table>
+        </div>
+
+    </main>
+
+    <script src="sidebar.js"></script>
+    <script>
+        let currentUserData = null;
+        let currentLoadedOrder = null;
+        let availableItemsToReturn = [];
+
+        window.onload = function () {
+            const userDataStr = sessionStorage.getItem('pos_current_user');
+            if (!userDataStr) { window.location.replace("login.html"); return; }
+            currentUserData = JSON.parse(userDataStr);
+            document.body.setAttribute('data-role', currentUserData.role ? currentUserData.role.trim().toLowerCase() : 'cashier');
+
+            renderReturnsHistory();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const passedId = urlParams.get('id');
+            if (passedId) {
+                document.getElementById('orderIdInput').value = passedId;
+                loadOrder();
+            }
+        };
+
+        // ==========================================
+        // 1. تحميل الطلب وحساب الكميات المتاحة 🪄
+        // ==========================================
+        function loadOrder() {
+            const orderId = document.getElementById('orderIdInput').value.trim();
+            if (!orderId) return alert("الرجاء إدخال رقم الطلب!");
+
+            const historyDB = JSON.parse(localStorage.getItem('pos_history')) || [];
+            const returnsDB = JSON.parse(localStorage.getItem('pos_returns')) || [];
+
+            const order = historyDB.find(tx => String(tx.id) === String(orderId));
+            if (!order) {
+                document.getElementById('orderDetailsPanel').style.display = 'none';
+                return alert("عفواً، لا يوجد طلب بهذا الرقم في السجل!");
+            }
+
+            currentLoadedOrder = order;
+            availableItemsToReturn = [];
+
+            // نحسب كل صنف اتباع منه كام ورجع منه كام قبل كده
+            order.items.forEach(item => {
+                let returnedQtySoFar = 0;
+
+                // ندور في المرتجعات القديمة على نفس الفاتورة ونفس الصنف
+                returnsDB.forEach(rx => {
+                    if (String(rx.originalInvoiceId) === String(order.id)) {
+                        let returnedItem = rx.items.find(i => i.name === item.name);
+                        if (returnedItem) {
+                            returnedQtySoFar += (parseFloat(returnedItem.returnQty) || 0);
+                        }
+                    }
+                });
+
+                let availableQty = item.qty - returnedQtySoFar;
+                availableItemsToReturn.push({
+                    name: item.name,
+                    price: item.price,
+                    originalQty: item.qty,
+                    returnedSoFar: returnedQtySoFar,
+                    availableQty: availableQty
+                });
+            });
+
+            // لو كل الأصناف رجعت
+            let isFullyReturned = availableItemsToReturn.every(i => i.availableQty <= 0);
+            if (isFullyReturned) {
+                alert("تنبيه: هذا الطلب تم استرداده بالكامل مسبقاً ولا توجد أصناف متاحة للاسترداد.");
+                document.getElementById('orderDetailsPanel').style.display = 'none';
+                return;
+            }
+
+            // عرض البيانات
+            document.getElementById('lblOrderId').innerText = order.id;
+            document.getElementById('lblOrderDate').innerText = order.date;
+            document.getElementById('lblOrderCashier').innerText = order.cashier || '-';
+
+            const tbody = document.getElementById('returnTableBody');
+            tbody.innerHTML = availableItemsToReturn.map((item, index) => {
+                let isZero = item.availableQty <= 0;
+                let inputHtml = isZero
+                    ? `<input type="text" class="return-qty-input" value="مسترد" disabled>`
+                    : `<input type="number" class="return-qty-input" id="retQty_${index}" value="0" min="0" max="${item.availableQty}" oninput="calculateRefund()">`;
+
+                return `
+                <tr style="${isZero ? 'opacity:0.5;' : ''}">
+                    <td style="color: var(--primary); font-weight: bold;">${item.name}</td>
+                    <td>${item.price.toFixed(2)}</td>
+                    <td style="color:var(--text-muted);">${item.originalQty}</td>
+                    <td style="font-weight:900; color:${isZero ? 'var(--text-muted)' : 'var(--success)'};">${item.availableQty}</td>
+                    <td>${inputHtml}</td>
+                </tr>`;
+            }).join('');
+
+            document.getElementById('orderDetailsPanel').style.display = 'block';
+            calculateRefund();
+        }
+
+        // ==========================================
+        // 2. حساب المرتجع الجديد وتأكيده
+        // ==========================================
+        function calculateRefund() {
+            let totalRefund = 0;
+            availableItemsToReturn.forEach((item, index) => {
+                if (item.availableQty > 0) {
+                    let inputEl = document.getElementById(`retQty_${index}`);
+                    let inputVal = parseFloat(inputEl.value) || 0;
+
+                    if (inputVal > item.availableQty) {
+                        inputVal = item.availableQty;
+                        inputEl.value = inputVal;
+                    }
+                    if (inputVal < 0) {
+                        inputVal = 0;
+                        inputEl.value = inputVal;
+                    }
+
+                    totalRefund += (inputVal * item.price);
+                }
+            });
+            document.getElementById('totalRefundAmount').innerText = totalRefund.toFixed(2);
+        }
+
+        function confirmRefund() {
+            const totalRefund = parseFloat(document.getElementById('totalRefundAmount').innerText);
+
+            if (totalRefund <= 0) return alert("الرجاء تحديد كميات للاسترداد، القيمة الحالية صفر.");
+
+            if (confirm(`هل أنت متأكد من استرداد مبلغ (${totalRefund} ج.م)؟\nسيتم خصمها من حسابات الدرج (أو الآجل).`)) {
+
+                let returnItemsToSave = [];
+                availableItemsToReturn.forEach((item, index) => {
+                    if (item.availableQty > 0) {
+                        let rQty = parseFloat(document.getElementById(`retQty_${index}`).value) || 0;
+                        if (rQty > 0) {
+                            returnItemsToSave.push({ name: item.name, price: item.price, returnQty: rQty });
+                        }
+                    }
+                });
+
+                const returnTransaction = {
+                    returnId: Date.now(),
+                    originalInvoiceId: currentLoadedOrder.id,
+                    date: new Date().toLocaleString('ar-EG'),
+                    total: totalRefund,
+                    items: returnItemsToSave,
+                    cashier: currentUserData.name,
+                    cashierUsername: currentUserData.username // لتقفيل الوردية
+                };
+
+                let returnsDB = JSON.parse(localStorage.getItem('pos_returns')) || [];
+                returnsDB.push(returnTransaction);
+                localStorage.setItem('pos_returns', JSON.stringify(returnsDB));
+
+                alert("تم تسجيل الاسترداد بنجاح! 💸");
+                document.getElementById('orderDetailsPanel').style.display = 'none';
+                document.getElementById('orderIdInput').value = '';
+
+                renderReturnsHistory();
+            }
+        }
+
+        // ==========================================
+        // 3. عرض جدول المرتجعات السابقة 🪄
+        // ==========================================
+        function renderReturnsHistory() {
+            const returnsDB = JSON.parse(localStorage.getItem('pos_returns')) || [];
+            const tbody = document.getElementById('historyReturnsBody');
+
+            if (returnsDB.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="padding: 2rem; color: var(--text-muted); text-align:center;">لا يوجد أي سجل مرتجعات سابق.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = [...returnsDB].reverse().map(rx => {
+                let itemsList = rx.items.map(i => `<span class="items-list-badge">${i.name} (x${i.returnQty})</span>`).join(' ');
+
+                return `
+                <tr>
+                    <td style="color:var(--primary); font-weight:bold;">#${rx.originalInvoiceId}</td>
+                    <td style="font-size:0.85rem; color:var(--text-muted);">${rx.date}</td>
+                    <td>${itemsList}</td>
+                    <td style="color:var(--danger); font-weight:900;">${parseFloat(rx.total).toFixed(2)}</td>
+                    <td style="font-size:0.85rem;">${rx.cashier}</td>
+                </tr>`;
+            }).join('');
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سجل الطلبات والمبيعات - Casablanca Cafe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Noto+Sans+Arabic:wght@400;700;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="sidebar.css">
+    <script src="rbac.js"></script>
+    <style>
+        :root {
+            --primary: #facc15;
+            --primary-hover: #eab308;
+            --bg-dark: #2b2420;
+            --bg-panel: #382b27;
+            --text-main: #f5f5f4;
+            --text-muted: #a8a29e;
+            --border-color: #44403c;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --info: #3b82f6;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: "Noto Sans Arabic", sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        body[data-role="cashier"] .hide-from-cashier {
+            display: none !important;
+        }
+
+        body[data-role="accountant"] .hide-from-accountant {
+            display: none !important;
+        }
+
+        body[data-role="supervisor"] .hide-from-supervisor {
+            display: none !important;
+        }
+
+        body:not([data-role="admin"]) .admin-only {
+            display: none !important;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #5a4b42;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52403a;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px dashed var(--border-color);
+            padding-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .page-title {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            font-family: inherit;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #000;
+            box-shadow: #dba709 0px 1px 5px 0px;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .filter-card {
+            background: var(--bg-panel);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            outline: none;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+        }
+
+        ::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+
+        /* 🪄 تصميم شبكة البوكسات الجديدة (صفين) */
+        .dashboard-row-top {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .dashboard-row-bottom {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--bg-panel);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+            transition: 0.3s;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-card i {
+            font-size: 1.6rem;
+            margin-bottom: 5px;
+            display: block;
+            opacity: 0.8;
+        }
+
+        .stat-title {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.6rem;
+            font-weight: 900;
+            color: var(--text-main);
+        }
+
+        /* ألوان البوكسات */
+        .stat-card.overall {
+            border-color: #5a4b42;
+        }
+
+        .stat-card.cash {
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .stat-card.cash i,
+        .stat-card.cash .stat-value {
+            color: var(--success);
+        }
+
+        .stat-card.visa {
+            border-color: var(--info);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .stat-card.visa i,
+        .stat-card.visa .stat-value {
+            color: var(--info);
+        }
+
+        .stat-card.wallet {
+            border-color: var(--warning);
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        .stat-card.wallet i,
+        .stat-card.wallet .stat-value {
+            color: var(--warning);
+        }
+
+        .stat-card.credit {
+            border-color: var(--warning);
+        }
+
+        .stat-card.credit i,
+        .stat-card.credit .stat-value {
+            color: var(--warning);
+        }
+
+        .stat-card.returns {
+            border-color: var(--danger);
+            background: rgba(239, 68, 68, 0.05);
+            cursor: pointer;
+        }
+
+        .stat-card.returns i,
+        .stat-card.returns .stat-value {
+            color: var(--danger);
+        }
+
+        .stat-card.net {
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+            border-width: 2px;
+        }
+
+        .stat-card.net i,
+        .stat-card.net .stat-value {
+            color: var(--success);
+        }
+
+        /* --- Table --- */
+        .table-card {
+            background: var(--bg-panel);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+
+        .table-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 15px;
+            border-bottom: 1px dashed var(--border-color);
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+
+        th {
+            background: rgba(0, 0, 0, 0.2);
+            color: var(--text-muted);
+            padding: 12px;
+            text-align: center;
+            border-bottom: 2px solid var(--border-color);
+            font-size: 0.9rem;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            text-align: center;
+            vertical-align: middle;
+            font-size: 0.95rem;
+        }
+
+        tr:hover {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .badge-red {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+
+        .badge-green {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+
+        .badge-clear {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 900;
+            border: 1px solid var(--success);
+        }
+
+        .badge-visa {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--info);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+
+        .badge-wallet {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+
+        .type-badge {
+            display: inline-block;
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--info);
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            margin-bottom: 3px;
+        }
+
+        .type-badge.table-badge {
+            background: rgba(250, 204, 21, 0.15);
+            color: var(--primary);
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin: 0 5px;
+            transition: 0.2s;
+        }
+
+        .print-btn {
+            color: var(--info);
+        }
+
+        .print-btn:hover {
+            color: #60a5fa;
+            transform: scale(1.1);
+        }
+
+        .return-btn {
+            color: var(--danger);
+        }
+
+        .return-btn:hover {
+            color: #fca5a5;
+            transform: scale(1.1);
+        }
+
+        /* Modal & Print */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(3px);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--bg-panel);
+            padding: 20px;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 420px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border-color);
+            animation: scaleUp 0.3s ease;
+            margin: auto;
+        }
+
+        @keyframes scaleUp {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @media screen {
+            #print-area {
+                display: none;
+            }
+        }
+
+        @media print {
+            @page {
+                margin: 0;
+                size: 80mm auto;
+            }
+
+            html,
+            body {
+                height: auto !important;
+                overflow: visible !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: white !important;
+            }
+
+            body>*:not(#print-area) {
+                display: none !important;
+            }
+
+            #sidebar-container,
+            .main-content,
+            .modal-overlay {
+                display: none !important;
+            }
+
+            #print-area {
+                display: block !important;
+                width: 80mm !important;
+                max-width: 80mm !important;
+                margin: 0 auto;
+                padding: 2mm 4mm;
+                background: white;
+                direction: rtl;
+                overflow: hidden;
+                box-sizing: border-box;
+            }
+
+            #print-area * {
+                color: #000 !important;
+                font-family: 'Courier New', Courier, monospace, sans-serif !important;
+                font-weight: 700;
+                box-sizing: border-box;
+            }
+
+            .thermal-paper {
+                width: 100%;
+                max-width: 100%;
+                overflow: hidden;
+            }
+
+            table {
+                table-layout: fixed;
+                width: 100%;
+                border-collapse: collapse;
+            }
+
+            hr {
+                border: none;
+                border-top: 1px dashed #000;
+                margin: 6px 0;
+                width: 100%;
+            }
+        }
+
+        @media screen and (max-width: 850px) {
+            .dashboard-row-top {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .dashboard-row-bottom {
+                grid-template-columns: repeat(1, 1fr);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="sidebar-container"></div>
+
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title"><i class="bi bi-receipt"></i> سجل الطلبات والمبيعات</h1>
+            <div class="header-actions">
+                <button class="btn btn-outline" style="border-color: var(--danger); color: var(--danger);"
+                    onclick="window.location.href='returns.html'">
+                    <i class="bi bi-arrow-return-left"></i> إدارة المرتجعات
+                </button>
+                <button class="btn btn-outline" onclick="window.print()">
+                    <i class="bi bi-printer"></i> طباعة السجل
+                </button>
+            </div>
+        </div>
+
+        <div class="filter-card">
+            <div class="form-group">
+                <label>من تاريخ:</label>
+                <input type="date" id="dateFrom" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>إلى تاريخ:</label>
+                <input type="date" id="dateTo" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>رقم الطلب / العميل:</label>
+                <input type="text" id="searchInput" class="form-control" placeholder="بحث سريع...">
+            </div>
+            <button class="btn btn-primary" onclick="filterAndRender()"><i class="bi bi-search"></i> بحث</button>
+            <button class="btn btn-outline" onclick="resetFilter()"><i class="bi bi-arrow-clockwise"></i> تصفير</button>
+        </div>
+
+        <!-- 🪄 الصف الأول (الإجمالي وتقسيمات الدفع) -->
+        <div class="dashboard-row-top">
+            <div class="stat-card overall" title="إجمالي قيمة كل الطلبات">
+                <i class="bi bi-cart-check"></i>
+                <div class="stat-title">إجمالي المبيعات</div>
+                <div class="stat-value"><span id="salesTotalBox">0.00</span></div>
+            </div>
+            <div class="stat-card cash" title="إجمالي المدفوع نقداً (كاش)">
+                <i class="bi bi-cash-stack"></i>
+                <div class="stat-title">مبيعات كاش</div>
+                <div class="stat-value"><span id="salesCashBox">0.00</span></div>
+            </div>
+            <div class="stat-card visa" title="إجمالي المدفوع بالفيزا">
+                <i class="bi bi-credit-card-fill"></i>
+                <div class="stat-title">مبيعات فيزا</div>
+                <div class="stat-value"><span id="salesVisaBox">0.00</span></div>
+            </div>
+            <div class="stat-card wallet" title="إجمالي المدفوع بالمحافظ الإلكترونية">
+                <i class="bi bi-phone-vibrate-fill"></i>
+                <div class="stat-title">مبيعات محافظ</div>
+                <div class="stat-value"><span id="salesWalletBox">0.00</span></div>
+            </div>
+        </div>
+
+        <!-- 🪄 الصف الثاني (الآجل، الاسترداد النقدي، وصافي الدرج) -->
+        <div class="dashboard-row-bottom">
+            <div class="stat-card credit" title="الآجل اللي لسه ماتسددش">
+                <i class="bi bi-calendar2-x"></i>
+                <div class="stat-title">آجل متبقي (-)</div>
+                <div class="stat-value"><span id="salesCreditBox">0.00</span></div>
+            </div>
+            <div class="stat-card returns" title="إجمالي المرتجعات اللي خرجت نقداً من الدرج"
+                onclick="window.location.href='returns.html'">
+                <i class="bi bi-arrow-return-left"></i>
+                <div class="stat-title">استرداد نقدي (-)</div>
+                <div class="stat-value"><span id="salesReturnsBox">0.00</span></div>
+            </div>
+            <div class="stat-card net" title="صافي الفلوس الورق اللي في الدرج = الكاش - الاسترداد النقدي - المصروفات">
+                <i class="bi bi-wallet2"></i>
+                <div class="stat-title">صافي الدرج الفعلي (كاش)</div>
+                <div class="stat-value"><span id="salesDrawerBox">0.00</span></div>
+            </div>
+        </div>
+
+        <div class="table-card">
+            <div class="table-title">
+                <span><i class="bi bi-list-columns"></i> تفاصيل الطلبات</span>
+                <span style="font-size: 0.9rem; color: var(--text-muted);" id="tableCountBadge">0 طلب</span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>رقم</th>
+                        <th>التاريخ</th>
+                        <th>الكاشير</th>
+                        <th>نوع الطلب / العميل</th>
+                        <th>الإجمالي</th>
+                        <th>المدفوع (الطريقة)</th>
+                        <th>متبقي (آجل)</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="salesTableBody">
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- Shift Report Modal -->
+    <div id="shift-report-view" class="modal-overlay">
+        <div class="modal-box">
+            <div
+                style="text-align: center; margin-bottom: 15px; border-bottom: 2px dashed var(--border-color); padding-bottom: 10px;">
+                <h2 style="color: var(--primary); margin: 0;">تقرير الوردية</h2>
+            </div>
+            <div style="font-size: 0.95rem; margin-bottom: 10px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span>الكاشير:</span><span id="shiftCashierName" style="font-weight:bold;"></span>
+                </div>
+                <div style="display: flex; justify-content: space-between;"><span>التاريخ:</span><span
+                        id="shiftDate"></span></div>
+            </div>
+            <div style="border-top: 2px dashed var(--border-color); padding-top: 15px; font-size: 1rem;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;"><span>مبيعات كاش
+                        (للدرج):</span><span id="shiftTotalSales">0.00</span></div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; color:var(--info);">
+                    <span>مبيعات فيزا:</span><span id="shiftVisaSales">0.00</span></div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; color:var(--warning);">
+                    <span>مبيعات محفظة:</span><span id="shiftWalletSales">0.00</span></div>
+                <div
+                    style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size:0.85rem; color:var(--text-muted);">
+                    <span>مبيعات الآجل:</span><span id="shiftCreditSales">0.00</span></div>
+                <hr>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; color:var(--danger);">
+                    <span>المرتجعات النقدية (-):</span><span id="shiftTotalReturns">0.00</span></div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; color:var(--danger);">
+                    <span>مصروفات الدرج (-):</span><span id="shiftTotalExpenses">0.00</span></div>
+                <div
+                    style="display: flex; justify-content: space-between; margin-top: 15px; border-top: 1px dashed var(--border-color); padding-top: 15px; font-size:1.3rem; font-weight: bold; color: var(--success);">
+                    <span>صافي درج الكاش:</span><span id="shiftNetCash">0.00</span>
+                </div>
+            </div>
+            <div style="display: flex; gap:10px; margin-top:25px;">
+                <button class="btn-primary" onclick="printShiftAndLogout()" style="flex:1; justify-content: center;">🖨️
+                    طباعة وخروج</button>
+                <button class="btn-outline" onclick="closeModal('shift-report-view')"
+                    style="flex:1; justify-content: center;">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- حاوية الطباعة -->
+    <div id="print-area"></div>
+
+    <script src="sidebar.js"></script>
+
+    <script>
+        let fullHistoryDB = [];
+        let fullReturnsDB = [];
+        let fullPaymentsDB = [];
+        let dynHistory = [];
+        let appSettings = {};
+        let currentUser = null;
+
+        function parseDateSafely(dateStr) {
+            if (!dateStr) return new Date(0);
+            const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+            let englishStr = String(dateStr).replace(/[٠-٩]/g, w => arabicNumbers.indexOf(w));
+            let parsed = new Date(englishStr);
+            if (!isNaN(parsed.getTime())) return parsed;
+            let cleanStr = englishStr.replace(/[^\d\/\-\s:,]/g, '');
+            let datePart = cleanStr.split(/[\s,]+/)[0].trim();
+            let parts = datePart.includes('/') ? datePart.split('/') : datePart.split('-');
+
+            if (parts.length >= 3) {
+                let p0 = parseInt(parts[0], 10);
+                let p1 = parseInt(parts[1], 10);
+                let p2 = parseInt(parts[2], 10);
+                let y = p2 > 1000 ? p2 : (p0 > 1000 ? p0 : new Date().getFullYear());
+                let m = p1 > 12 ? p0 : p1;
+                let d = p1 > 12 ? p1 : p0;
+                return new Date(y, m - 1, d);
+            }
+            return new Date(0);
+        }
+
+        window.onload = function () {
+            const userDataStr = sessionStorage.getItem('pos_current_user');
+            if (!userDataStr) { window.location.replace("login.html"); return; }
+            currentUser = JSON.parse(userDataStr);
+            document.body.setAttribute('data-role', currentUser.role ? currentUser.role.trim().toLowerCase() : 'cashier');
+
+            appSettings = JSON.parse(localStorage.getItem('pos_app_settings')) || {
+                cafeName: "Casablanca Cafe", cafePhone: "", taxNumber: "", receiptMsg: "شكراً لزيارتكم!"
+            };
+
+            fullHistoryDB = JSON.parse(localStorage.getItem('pos_history')) || [];
+            fullReturnsDB = JSON.parse(localStorage.getItem('pos_returns')) || [];
+            fullPaymentsDB = JSON.parse(localStorage.getItem('pos_payments')) || [];
+
+            const today = new Date();
+            const todayFormatted = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            document.getElementById('dateFrom').value = todayFormatted;
+            document.getElementById('dateTo').value = todayFormatted;
+
+            prepareDynamicHistory();
+            filterAndRender();
+        };
+
+        function resetFilter() {
+            document.getElementById('dateFrom').value = '';
+            document.getElementById('dateTo').value = '';
+            document.getElementById('searchInput').value = '';
+            filterAndRender();
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // ==========================================
+        // 🪄 الخوارزمية المركزية لتحديث الأرقام
+        // ==========================================
+        function prepareDynamicHistory() {
+            dynHistory = JSON.parse(JSON.stringify(fullHistoryDB));
+
+            // 1. تحديد القيم الأصلية لكل فاتورة
+            dynHistory.forEach(tx => {
+                let t = parseFloat(tx.total) || 0;
+                let p = tx.paidAmount !== undefined ? parseFloat(tx.paidAmount) : (String(tx.paymentMethod).includes('آجل') ? 0 : t);
+                tx.originalCash = p;
+                tx.dynPaid = p;
+                tx.dynCredit = t - p;
+                tx.paymentMethod = tx.paymentMethod || 'كاش';
+                tx.totalRefunded = 0;
+            });
+
+            // 2. تطبيق المرتجعات (خصم من الآجل الأول وبعدين من الكاش)
+            fullReturnsDB.forEach(rx => {
+                let oid = rx.originalInvoiceId || rx.id;
+                let order = dynHistory.find(tx => String(tx.id) === String(oid));
+                let retAmt = parseFloat(rx.total) || 0;
+
+                if (order) {
+                    order.totalRefunded += retAmt;
+
+                    if (order.dynCredit > 0) {
+                        let deductCredit = Math.min(retAmt, order.dynCredit);
+                        order.dynCredit -= deductCredit;
+                        retAmt -= deductCredit;
+                    }
+                    if (retAmt > 0) {
+                        order.dynPaid -= retAmt;
+                        if (order.dynPaid < 0) order.dynPaid = 0;
+                    }
+                }
+            });
+
+            // 3. تطبيق الدفعات من صفحة العملاء
+            let customerPayments = {};
+            fullPaymentsDB.forEach(p => {
+                let cid = p.customerName ? p.customerName.trim() : '';
+                if (cid) {
+                    if (!customerPayments[cid]) customerPayments[cid] = 0;
+                    customerPayments[cid] += parseFloat(p.amount) || 0;
+                }
+            });
+
+            Object.keys(customerPayments).forEach(cName => {
+                let paymentsLeft = customerPayments[cName];
+                let custOrders = dynHistory.filter(tx => tx.customerName && tx.customerName.trim() === cName && tx.dynCredit > 0);
+                custOrders.sort((a, b) => parseInt(a.id) - parseInt(b.id));
+
+                custOrders.forEach(tx => {
+                    if (paymentsLeft > 0 && tx.dynCredit > 0) {
+                        let payToThisOrder = Math.min(paymentsLeft, tx.dynCredit);
+                        tx.dynPaid += payToThisOrder;
+                        tx.dynCredit -= payToThisOrder;
+                        paymentsLeft -= payToThisOrder;
+                    }
+                });
+            });
+        }
+
+        // ==========================================
+        // 2. الفلترة والحسابات 🪄
+        // ==========================================
+        function filterAndRender() {
+            let filteredHistory = [...dynHistory];
+            let filteredReturns = [...fullReturnsDB];
+            let filteredPayments = [...fullPaymentsDB];
+
+            const fromVal = document.getElementById('dateFrom').value;
+            const toVal = document.getElementById('dateTo').value;
+            const searchVal = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            if (fromVal && toVal) {
+                const fromDateObj = new Date(fromVal); fromDateObj.setHours(0, 0, 0, 0);
+                const toDateObj = new Date(toVal); toDateObj.setHours(23, 59, 59, 999);
+
+                filteredHistory = filteredHistory.filter(tx => { let txDate = parseDateSafely(tx.date); return txDate >= fromDateObj && txDate <= toDateObj; });
+                filteredReturns = filteredReturns.filter(rx => { let rxDate = parseDateSafely(rx.date); return rxDate >= fromDateObj && rxDate <= toDateObj; });
+                filteredPayments = filteredPayments.filter(p => { let pDate = parseDateSafely(p.date); return pDate >= fromDateObj && pDate <= toDateObj; });
+            }
+
+            if (searchVal) {
+                filteredHistory = filteredHistory.filter(tx => String(tx.id).includes(searchVal) || (tx.customerName && tx.customerName.toLowerCase().includes(searchVal)));
+            }
+
+            let tTotalOrders = 0;
+            let tCreditRemaining = 0;
+
+            let tCashPaid = 0;
+            let tVisaPaid = 0;
+            let tWalletPaid = 0;
+
+            let tCashReturns = 0;
+            let tExpenses = 0;
+
+            filteredHistory.forEach(tx => {
+                tTotalOrders += parseFloat(tx.total) || 0;
+                tCreditRemaining += tx.dynCredit;
+
+                let pAmt = tx.originalCash;
+                // تفريغ الفلوس على البوكسات المظبوطة
+                if (tx.paymentMethod === 'فيزا') tVisaPaid += pAmt;
+                else if (tx.paymentMethod === 'محفظة') tWalletPaid += pAmt;
+                else tCashPaid += pAmt; // أي حاجة غير دول كاش
+            });
+
+            // تحصيلات الديون
+            filteredPayments.forEach(p => {
+                let amt = parseFloat(p.amount) || 0;
+                if (p.method === 'فيزا') tVisaPaid += amt;
+                else if (p.method === 'محفظة') tWalletPaid += amt;
+                else tCashPaid += amt;
+            });
+
+            // المرتجعات اللي خرجت "كاش فقط" للدرج
+            filteredReturns.forEach(rx => {
+                let amt = parseFloat(rx.total) || 0;
+                let cashRefunded = rx.refundedCash !== undefined ? rx.refundedCash : amt;
+                if (rx.method !== 'فيزا' && rx.method !== 'محفظة') {
+                    tCashReturns += cashRefunded;
+                }
+            });
+
+            // حساب المصروفات
+            const expDB = JSON.parse(localStorage.getItem('pos_expenses')) || [];
+            let filteredExpenses = expDB;
+            if (fromVal && toVal) {
+                const fromD = new Date(fromVal); fromD.setHours(0, 0, 0, 0);
+                const toD = new Date(toVal); toD.setHours(23, 59, 59, 999);
+                filteredExpenses = expDB.filter(ex => { let d = parseDateSafely(ex.date); return d >= fromD && d <= toD; });
+            }
+            tExpenses = filteredExpenses.reduce((sum, ex) => sum + parseFloat(ex.amount), 0);
+
+            // 🪄 صافي الدرج = (الكاش اللي دخل) - (الكاش اللي خرج للمرتجعات) - (المصروفات)
+            let netDrawer = tCashPaid - tCashReturns - tExpenses;
+
+            document.getElementById('salesTotalBox').innerText = tTotalOrders.toFixed(2);
+            document.getElementById('salesCashBox').innerText = tCashPaid.toFixed(2);
+            document.getElementById('salesVisaBox').innerText = tVisaPaid.toFixed(2);
+            document.getElementById('salesWalletBox').innerText = tWalletPaid.toFixed(2);
+            document.getElementById('salesCreditBox').innerText = tCreditRemaining.toFixed(2);
+            document.getElementById('salesReturnsBox').innerText = tCashReturns.toFixed(2); // يعرض المرتجعات النقدية فقط هنا لوزن الدرج
+            document.getElementById('salesDrawerBox').innerText = netDrawer.toFixed(2);
+            document.getElementById('tableCountBadge').innerText = `${filteredHistory.length} طلب`;
+
+            renderTable(filteredHistory);
+        }
+
+        // ==========================================
+        // 3. رسم الجدول 
+        // ==========================================
+        function renderTable(data) {
+            const tbody = document.getElementById('salesTableBody');
+
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" style="padding: 3rem; color: var(--text-muted); text-align:center;">لا توجد طلبات مطابقة للبحث.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = [...data].reverse().map(tx => {
+                let orderType = tx.orderType || 'تيك أواي';
+                let badgeClass = orderType === 'تيك أواي' ? 'type-badge' : 'type-badge table-badge';
+                let custText = (tx.customerName && tx.customerName !== 'تيك أواي' && tx.customerName !== 'عميل نقدي') ? `<br><small style="color:var(--text-muted);">${tx.customerName}</small>` : '';
+
+                let total = parseFloat(tx.total) || 0;
+                let cash = tx.dynPaid || 0;
+                let credit = tx.dynCredit || 0;
+
+                let creditHtml = credit <= 0.01
+                    ? `<span class="badge-clear">خالص 🟢</span>`
+                    : `<span class="badge-red">${credit.toFixed(2)}</span>`;
+
+                let payBadge = `<span class="badge-green">💵 كاش</span>`;
+                if (tx.paymentMethod === 'فيزا') payBadge = `<span class="badge-visa">💳 فيزا</span>`;
+                else if (tx.paymentMethod === 'محفظة') payBadge = `<span class="badge-wallet">📱 محفظة</span>`;
+                else if (tx.paymentMethod === 'آجل') payBadge = ``;
+
+                let refundBadge = '';
+                let rowStyle = '';
+                if (tx.totalRefunded > 0) {
+                    let isFullyRefunded = (tx.totalRefunded >= total);
+                    let refundText = isFullyRefunded ? 'مسترد كلياً' : `مسترد: ${tx.totalRefunded.toFixed(2)}`;
+                    refundBadge = `<div style="margin-top: 6px;"><span class="badge-red" style="font-size:0.75rem; padding: 2px 6px; font-weight:bold; border: 1px solid var(--danger);">⚠️ ${refundText}</span></div>`;
+
+                    if (isFullyRefunded && total > 0) {
+                        rowStyle = 'opacity: 0.6; background-color: rgba(239, 68, 68, 0.05);';
+                    }
+                }
+
+                let isDeleted = tx.isDeleted ? 'text-decoration: line-through; opacity: 0.5;' : '';
+
+                return `
+                <tr style="${rowStyle} ${isDeleted}">
+                    <td style="color:var(--primary); font-weight:bold; font-size:1.1rem;">#${tx.id}</td>
+                    <td style="font-size:0.85rem; color:var(--text-muted);">${tx.date}</td>
+                    <td>${tx.cashier || '-'}</td>
+                    <td><span class="${badgeClass}">${orderType}</span>${custText}</td>
+                    <td style="font-weight:900;">
+                        ${total.toFixed(2)}
+                        ${refundBadge}
+                    </td>
+                    <td>
+                        <div style="font-weight:bold; margin-bottom:4px;">${cash.toFixed(2)}</div>
+                        ${payBadge}
+                    </td>
+                    <td>${creditHtml}</td>
+                    <td>
+                        <div style="display:flex; justify-content:center; gap:5px;">
+                            <button class="action-btn print-btn" onclick="printOldReceipt(${tx.id})" title="طباعة الفاتورة"><i class="bi bi-printer"></i></button>
+                            <button class="action-btn return-btn" onclick="window.location.href='sales-return.html?id=${tx.id}'" title="استرداد من الفاتورة"><i class="bi bi-arrow-return-left"></i></button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        // ==========================================
+        // 4. طباعة طلب قديم
+        // ==========================================
+        function printOldReceipt(id) {
+            const tx = dynHistory.find(t => String(t.id) === String(id));
+            if (!tx) return alert("الطلب غير موجود!");
+
+            let itemsHtml = tx.items.map(i => `
+                <tr>
+                    <td style="text-align: right; padding: 4px 0; font-size: 0.85rem; width: 50%;">${i.name}</td>
+                    <td style="text-align: center; padding: 4px 0; font-size: 0.85rem; width: 20%;">${i.qty}</td>
+                    <td style="text-align: left; padding: 4px 0; font-size: 0.85rem; width: 30%;">${(i.price * i.qty).toFixed(2)}</td>
+                </tr>
+            `).join('');
+
+            let receiptHTML = `
+            <div class="thermal-paper" style="direction: rtl;">
+                <div style="text-align: center; border: 1px solid #000; padding: 3px; font-weight: bold; margin-bottom: 5px; font-size: 0.85rem;">نسخة مطبوعة من السجل</div>
+                <div style="text-align: center; margin-bottom: 10px;">
+                    <h2 style="margin: 0; font-size: 1.5rem; font-weight: 900; font-family: 'Cairo', sans-serif; text-transform: uppercase;">${appSettings.cafeName}</h2>
+                </div>
+                <hr>
+                <div style="font-size: 0.9rem; margin-bottom: 10px; line-height: 1.6;">
+                    <div style="display: flex; justify-content: space-between;"><span>رقم الطلب:</span><span style="font-weight:900; font-size:1.1rem;">${tx.id}</span></div>
+                    <div style="display: flex; justify-content: space-between;"><span>التاريخ:</span><span>${tx.date}</span></div>
+                    <div style="display: flex; justify-content: space-between;"><span>الكاشير:</span><span>${tx.cashier}</span></div>
+                    <div style="display: flex; justify-content: space-between;"><span>طريقة الدفع:</span><span style="font-weight:900;">${tx.paymentMethod || 'كاش'}</span></div>
+                    <div style="display: flex; justify-content: space-between;"><span>النوع:</span><span style="font-weight:900; font-size:1rem;">${tx.orderType || 'تيك أواي'}</span></div>
+                    ${tx.customerName && tx.customerName !== 'عميل نقدي' ? `<div style="display: flex; justify-content: space-between;"><span>العميل:</span><span>${tx.customerName}</span></div>` : ''}
+                </div>
+                <hr>
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 5px; table-layout: fixed;">
+                    <thead>
+                        <tr>
+                            <th style="border-bottom: 1px dashed #000; padding: 4px 0; text-align: right; font-size: 0.85rem; width: 50%;">الصنف</th>
+                            <th style="border-bottom: 1px dashed #000; padding: 4px 0; text-align: center; font-size: 0.85rem; width: 20%;">العدد</th>
+                            <th style="border-bottom: 1px dashed #000; padding: 4px 0; text-align: left; font-size: 0.85rem; width: 30%;">الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody>${itemsHtml}</tbody>
+                </table>
+                <hr>
+                <div style="margin-bottom: 10px; font-size: 0.9rem;">
+                    <div style="display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 900; margin-top: 5px;"><span>الصافي المطلوب:</span><span>${(tx.total || 0).toFixed(2)}</span></div>
+                </div>
+            </div>`;
+
+            document.getElementById('print-area').innerHTML = receiptHTML;
+            setTimeout(() => { window.print(); }, 150);
+        }
+
+        // ==========================================
+        // 6. تقفيل الوردية
+        // ==========================================
+        window.confirmShiftEnd = function () {
+            const currentDate = new Date().toLocaleDateString('ar-EG');
+            const cName = currentUser.name;
+
+            let shiftTxs = dynHistory.filter(tx => tx.cashierUsername === currentUser.username && tx.date.includes(currentDate));
+
+            let tCashSales = 0, tVisaSales = 0, tWalletSales = 0, tCreditSales = 0;
+
+            shiftTxs.forEach(tx => {
+                tCreditSales += (tx.creditAmount || 0);
+                let paid = (tx.paidAmount !== undefined ? tx.paidAmount : (tx.paymentMethod !== 'آجل' ? tx.total : 0));
+
+                if (tx.paymentMethod === 'فيزا') tVisaSales += paid;
+                else if (tx.paymentMethod === 'محفظة') tWalletSales += paid;
+                else tCashSales += paid;
+            });
+
+            let shiftPayments = fullPaymentsDB.filter(p => p.cashier === currentUser.name && p.date.includes(currentDate));
+            shiftPayments.forEach(p => {
+                let amt = parseFloat(p.amount) || 0;
+                if (p.method === 'فيزا') tVisaSales += amt;
+                else if (p.method === 'محفظة') tWalletSales += amt;
+                else tCashSales += amt;
+            });
+
+            let shiftReturns = fullReturnsDB.filter(rx => rx.cashierUsername === currentUser.username && rx.date.includes(currentDate));
+            let tCashReturns = 0;
+            shiftReturns.forEach(rx => {
+                let amt = rx.refundedCash !== undefined ? rx.refundedCash : parseFloat(rx.total);
+                if (rx.method === 'فيزا') tVisaSales -= amt;
+                else if (rx.method === 'محفظة') tWalletSales -= amt;
+                else tCashReturns += amt;
+            });
+
+            let expDB = JSON.parse(localStorage.getItem('pos_expenses')) || [];
+            let tExpenses = expDB.filter(ex => ex.cashierUsername === currentUser.username && ex.date.includes(currentDate)).reduce((sum, ex) => sum + parseFloat(ex.amount), 0);
+
+            let netCash = tCashSales - tCashReturns - tExpenses;
+
+            document.getElementById('shiftCashierName').innerText = cName;
+            document.getElementById('shiftDate').innerText = new Date().toLocaleString('ar-EG');
+            document.getElementById('shiftTotalSales').innerText = tCashSales.toFixed(2);
+            document.getElementById('shiftVisaSales').innerText = tVisaSales.toFixed(2);
+            document.getElementById('shiftWalletSales').innerText = tWalletSales.toFixed(2);
+            document.getElementById('shiftCreditSales').innerText = tCreditSales.toFixed(2);
+            document.getElementById('shiftTotalReturns').innerText = tCashReturns.toFixed(2);
+            document.getElementById('shiftTotalExpenses').innerText = tExpenses.toFixed(2);
+            document.getElementById('shiftNetCash').innerText = netCash.toFixed(2);
+
+            document.getElementById('shift-report-view').classList.add('active');
+        };
+
+        function printShiftAndLogout() {
+            let printArea = document.getElementById('print-area');
+            printArea.innerHTML = document.getElementById('shift-report-view').innerHTML.replace(/<button.*?>.*?<\/button>/g, '');
+
+            setTimeout(() => {
+                window.print();
+                sessionStorage.removeItem('pos_current_user');
+                window.location.replace("login.html");
+            }, 100);
+        }
+    </script>
+</body>
+
+</html>

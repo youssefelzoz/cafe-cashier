@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المصروفات والمشتريات - Casablanca Cafe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Noto+Sans+Arabic:wght@400;700;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="sidebar.css">
+    <script src="rbac.js"></script>
+    <style>
+        :root {
+            --primary: #facc15;
+            --primary-hover: #eab308;
+            --bg-dark: #2b2420;
+            --bg-panel: #382b27;
+            --text-main: #f5f5f4;
+            --text-muted: #a8a29e;
+            --border-color: #44403c;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --info: #3b82f6;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: "Noto Sans Arabic", sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* 🛡️ نظام الصلاحيات */
+        body[data-role="cashier"] .hide-from-cashier {
+            display: none !important;
+        }
+
+        body[data-role="accountant"] .hide-from-accountant {
+            display: none !important;
+        }
+
+        body[data-role="supervisor"] .hide-from-supervisor {
+            display: none !important;
+        }
+
+        body:not([data-role="admin"]) .admin-only {
+            display: none !important;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #5a4b42;
+            border-radius: 10px;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px dashed var(--border-color);
+            padding-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .page-title {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .page-title i {
+            color: var(--danger);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            font-family: inherit;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--danger);
+            color: #fff;
+            box-shadow: #b91c1c 0px 1px 5px 0px;
+        }
+
+        .btn-primary:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        /* فلاتر البحث */
+        .filter-card {
+            background: var(--bg-panel);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 200px;
+            text-align: right;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--text-muted);
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .form-control:focus {
+            border-color: var(--danger);
+        }
+
+        ::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+
+        /* البوكسات العلوية */
+        .dashboard-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--bg-panel);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+            transition: 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-card i {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .stat-title {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--text-main);
+        }
+
+        .stat-card.overall {
+            border-color: var(--danger);
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        .stat-card.overall i,
+        .stat-card.overall .stat-value {
+            color: var(--danger);
+        }
+
+        .stat-card.cash {
+            border-color: var(--success);
+        }
+
+        .stat-card.cash i,
+        .stat-card.cash .stat-value {
+            color: var(--success);
+        }
+
+        .stat-card.elec {
+            border-color: var(--info);
+        }
+
+        .stat-card.elec i,
+        .stat-card.elec .stat-value {
+            color: var(--info);
+        }
+
+        /* الجدول */
+        .table-card {
+            background: var(--bg-panel);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+
+        th {
+            background: rgba(0, 0, 0, 0.2);
+            color: var(--text-muted);
+            padding: 15px;
+            text-align: center;
+            border-bottom: 2px solid var(--border-color);
+            font-size: 0.95rem;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        tr:hover {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .cat-badge {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .amount-badge {
+            color: var(--danger);
+            font-weight: 900;
+            font-size: 1.1rem;
+        }
+
+        .pay-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .pay-cash {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+        }
+
+        .pay-visa {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--info);
+        }
+
+        .pay-wallet {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin: 0 5px;
+            transition: 0.2s;
+        }
+
+        .delete-btn {
+            color: var(--danger);
+        }
+
+        .delete-btn:hover {
+            color: #fca5a5;
+            transform: scale(1.1);
+        }
+
+        /* =========================================
+           ستايل المودال الاحترافي 🪄 (متجاوب مع 90vh)
+           ========================================= */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--bg-panel);
+            padding: 20px 25px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            /* استجابة تامة بدون الخروج عن الشاشة */
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+            animation: scaleUp 0.3s ease;
+        }
+
+        @keyframes scaleUp {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+
+        .modal-header i {
+            font-size: 2.2rem;
+            color: var(--danger);
+            line-height: 1;
+            margin-bottom: -5px;
+        }
+
+        .modal-header h2 {
+            font-size: 1.3rem;
+            color: var(--text-main);
+            margin: 0;
+            font-weight: 900;
+        }
+
+        /* الحقول المدمجة */
+        .input-group-modern {
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            transition: 0.3s;
+        }
+
+        .input-group-modern:focus-within {
+            border-color: var(--danger);
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.1);
+        }
+
+        .input-group-modern .icon {
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            border-left: 1px solid var(--border-color);
+            font-size: 1.1rem;
+        }
+
+        .input-group-modern input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 10px 12px;
+            color: var(--text-main);
+            font-weight: bold;
+            font-size: 0.95rem;
+            outline: none;
+            width: 100%;
+            font-family: inherit;
+        }
+
+        .amount-input input {
+            font-size: 1.2rem !important;
+            color: var(--danger) !important;
+            font-family: monospace !important;
+        }
+
+        .amount-input .icon {
+            color: var(--danger);
+        }
+
+        /* 🪄 القائمة المنسدلة المخصصة (أصغر وملمومة) */
+        .custom-dropdown-container {
+            position: relative;
+            width: 100%;
+        }
+
+        .custom-dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            background: var(--bg-panel);
+            border: 1px solid var(--danger);
+            border-radius: 8px;
+            margin-top: 5px;
+            z-index: 1000;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            /* تم إزالة السكرول لتفرد نفسها */
+        }
+
+        .custom-dropdown-menu.show {
+            display: block;
+            animation: fadeInDown 0.2s ease;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .custom-option {
+            padding: 8px 12px;
+            /* تصغير الارتفاع */
+            color: var(--text-main);
+            font-size: 0.9rem;
+            cursor: pointer;
+            border-bottom: 1px dashed var(--border-color);
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .custom-option:last-child {
+            border-bottom: none;
+        }
+
+        .custom-option:hover {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            padding-right: 18px;
+        }
+
+        /* كروت الدفع */
+        .payment-methods-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        .pay-method-label {
+            cursor: pointer;
+            display: block;
+        }
+
+        .pay-method-label input {
+            display: none;
+        }
+
+        .pay-card {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 5px;
+            text-align: center;
+            transition: 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            color: var(--text-muted);
+        }
+
+        .pay-card i {
+            font-size: 1.4rem;
+        }
+
+        .pay-card span {
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .pay-method-label input:checked+.cash-card {
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+        }
+
+        .pay-method-label input:checked+.visa-card {
+            border-color: var(--info);
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--info);
+        }
+
+        .pay-method-label input:checked+.wallet-card {
+            border-color: var(--warning);
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-cancel {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            flex: 1;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        .btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .btn-save {
+            flex: 2;
+            justify-content: center;
+            background: var(--danger);
+            color: white;
+            box-shadow: none;
+            font-size: 1.05rem;
+            padding: 10px;
+        }
+
+        .btn-save:hover {
+            background: #dc2626;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="sidebar-container"></div>
+
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title"><i class="bi bi-cash-coin"></i> سجل المصروفات والمشتريات</h1>
+            <button class="btn btn-primary" onclick="openModal()"><i class="bi bi-plus-circle"></i> تسجيل مصروف
+                جديد</button>
+        </div>
+
+        <div class="filter-card">
+            <div class="form-group">
+                <label>من تاريخ:</label>
+                <input type="date" id="dateFrom" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>إلى تاريخ:</label>
+                <input type="date" id="dateTo" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>بحث بالبيان أو التصنيف:</label>
+                <input type="text" id="searchInput" class="form-control" placeholder="اكتب للبحث...">
+            </div>
+            <button class="btn" style="background:var(--bg-dark); color:white; border: 1px solid var(--border-color);"
+                onclick="filterAndRender()"><i class="bi bi-search"></i> بحث</button>
+            <button class="btn btn-outline" onclick="resetFilter()"><i class="bi bi-arrow-clockwise"></i> تصفير</button>
+        </div>
+
+        <div class="dashboard-cards">
+            <div class="stat-card overall">
+                <i class="bi bi-receipt-cutoff"></i>
+                <div class="stat-title">إجمالي المصروفات</div>
+                <div class="stat-value"><span id="totalExpBox">0.00</span></div>
+            </div>
+            <div class="stat-card cash" title="المصروفات التي تم سحبها من درج الكاشير">
+                <i class="bi bi-cash-stack"></i>
+                <div class="stat-title">خروج كاش (من الدرج)</div>
+                <div class="stat-value"><span id="cashExpBox">0.00</span></div>
+            </div>
+            <div class="stat-card elec" title="المصروفات التي تم دفعها إلكترونياً ولا تؤثر على الدرج">
+                <i class="bi bi-credit-card-2-front-fill"></i>
+                <div class="stat-title">دفع إلكتروني (فيزا/محفظة)</div>
+                <div class="stat-value"><span id="elecExpBox">0.00</span></div>
+            </div>
+        </div>
+
+        <div class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th width="15%">التاريخ</th>
+                        <th width="25%">البيان (التفاصيل)</th>
+                        <th width="15%">التصنيف</th>
+                        <th width="15%">المبلغ (ج.م)</th>
+                        <th width="15%">طريقة الدفع</th>
+                        <th width="10%">المُسجل</th>
+                        <th width="5%">حذف</th>
+                    </tr>
+                </thead>
+                <tbody id="expensesTableBody">
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <div id="expenseModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <i class="bi bi-cart-dash"></i>
+                <h2>تسجيل مصروف جديد</h2>
+            </div>
+
+            <form id="expenseForm" onsubmit="saveExpense(event)">
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label>تفاصيل المصروف (البيان) <span style="color:var(--danger)">*</span></label>
+                    <div class="input-group-modern">
+                        <div class="icon"><i class="bi bi-card-text"></i></div>
+                        <input type="text" id="eDesc" required placeholder="مثال: شراء بن، فاتورة كهرباء..."
+                            autocomplete="off">
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:12px; margin-bottom: 12px;">
+                    <div class="form-group" style="flex:1;">
+                        <label>المبلغ (ج.م) <span style="color:var(--danger)">*</span></label>
+                        <div class="input-group-modern amount-input">
+                            <div class="icon"><i class="bi bi-currency-dollar"></i></div>
+                            <input type="number" id="eAmount" step="0.5" min="1" required autocomplete="off"
+                                placeholder="0.00">
+                        </div>
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <label>التصنيف <span style="color:var(--danger)">*</span></label>
+
+                        <div class="custom-dropdown-container">
+                            <div class="input-group-modern">
+                                <div class="icon"><i class="bi bi-tags"></i></div>
+                                <input type="text" id="eCategory" required autocomplete="off"
+                                    placeholder="اختر التصنيف...">
+                                <div class="icon" id="toggleDropdownBtn"
+                                    style="cursor:pointer; border-left:none; border-right:1px solid var(--border-color);">
+                                    <i class="bi bi-chevron-down"></i>
+                                </div>
+                            </div>
+                            <div class="custom-dropdown-menu" id="customDropdown">
+                                <!-- 🪄 تم اختصار الكلمات لتكون واضحة وبدون رغي -->
+                                <div class="custom-option" data-val="بضاعة">📦 بضاعة</div>
+                                <div class="custom-option" data-val="فواتير">🧾 فواتير</div>
+                                <div class="custom-option" data-val="رواتب وسلف">💰 رواتب وسلف</div>
+                                <div class="custom-option" data-val="صيانة">🔧 صيانة</div>
+                                <div class="custom-option" data-val="أخرى">🏷️ أخرى</div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>طريقة الدفع (خصم من) <span style="color:var(--danger)">*</span></label>
+                    <div class="payment-methods-grid">
+                        <label class="pay-method-label">
+                            <input type="radio" name="payment_method" value="كاش" checked>
+                            <div class="pay-card cash-card">
+                                <i class="bi bi-cash-stack"></i>
+                                <span>كاش (للدرج)</span>
+                            </div>
+                        </label>
+                        <label class="pay-method-label">
+                            <input type="radio" name="payment_method" value="فيزا">
+                            <div class="pay-card visa-card">
+                                <i class="bi bi-credit-card-fill"></i>
+                                <span>فيزا (بنكي)</span>
+                            </div>
+                        </label>
+                        <label class="pay-method-label">
+                            <input type="radio" name="payment_method" value="محفظة">
+                            <div class="pay-card wallet-card">
+                                <i class="bi bi-phone-vibrate-fill"></i>
+                                <span>محفظة</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-save"><i class="bi bi-check2-circle"
+                            style="font-size: 1.1rem;"></i> تأكيد المصروف</button>
+                    <button type="button" class="btn btn-cancel" onclick="closeModal()">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="sidebar.js"></script>
+
+    <script>
+        let expensesDB = [];
+        let currentUser = null;
+
+        const catInput = document.getElementById('eCategory');
+        const catDropdown = document.getElementById('customDropdown');
+        const toggleBtn = document.getElementById('toggleDropdownBtn');
+
+        catInput.addEventListener('focus', () => catDropdown.classList.add('show'));
+        toggleBtn.addEventListener('click', () => catDropdown.classList.toggle('show'));
+
+        document.querySelectorAll('.custom-option').forEach(opt => {
+            opt.addEventListener('click', function () {
+                catInput.value = this.getAttribute('data-val');
+                catDropdown.classList.remove('show');
+            });
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.custom-dropdown-container')) {
+                catDropdown.classList.remove('show');
+            }
+        });
+
+        function parseDateSafely(dateStr) {
+            if (!dateStr) return new Date(0);
+            const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+            let englishStr = String(dateStr).replace(/[٠-٩]/g, w => arabicNumbers.indexOf(w));
+            let parsed = new Date(englishStr);
+            if (!isNaN(parsed.getTime())) return parsed;
+            let cleanStr = englishStr.replace(/[^\d\/\-\s:,]/g, '');
+            let datePart = cleanStr.split(/[\s,]+/)[0].trim();
+            let parts = datePart.includes('/') ? datePart.split('/') : datePart.split('-');
+
+            if (parts.length >= 3) {
+                let p0 = parseInt(parts[0], 10);
+                let p1 = parseInt(parts[1], 10);
+                let p2 = parseInt(parts[2], 10);
+                let y = p2 > 1000 ? p2 : (p0 > 1000 ? p0 : new Date().getFullYear());
+                let m = p1 > 12 ? p0 : p1;
+                let d = p1 > 12 ? p1 : p0;
+                return new Date(y, m - 1, d);
+            }
+            return new Date(0);
+        }
+
+        window.onload = function () {
+            const userDataStr = sessionStorage.getItem('pos_current_user');
+            if (!userDataStr) { window.location.replace("login.html"); return; }
+            currentUser = JSON.parse(userDataStr);
+            document.body.setAttribute('data-role', currentUser.role ? currentUser.role.trim().toLowerCase() : 'cashier');
+
+            const today = new Date();
+            const todayFormatted = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            document.getElementById('dateFrom').value = todayFormatted;
+            document.getElementById('dateTo').value = todayFormatted;
+
+            loadDatabase();
+        };
+
+        function loadDatabase() {
+            const saved = localStorage.getItem('pos_expenses');
+            if (saved) {
+                expensesDB = JSON.parse(saved);
+            }
+            filterAndRender();
+        }
+
+        function resetFilter() {
+            document.getElementById('dateFrom').value = '';
+            document.getElementById('dateTo').value = '';
+            document.getElementById('searchInput').value = '';
+            filterAndRender();
+        }
+
+        function filterAndRender() {
+            let filtered = [...expensesDB];
+            const fromVal = document.getElementById('dateFrom').value;
+            const toVal = document.getElementById('dateTo').value;
+            const searchVal = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            if (fromVal && toVal) {
+                const fromD = new Date(fromVal); fromD.setHours(0, 0, 0, 0);
+                const toD = new Date(toVal); toD.setHours(23, 59, 59, 999);
+                filtered = filtered.filter(ex => { let d = parseDateSafely(ex.date); return d >= fromD && d <= toD; });
+            }
+
+            if (searchVal) {
+                filtered = filtered.filter(ex =>
+                    ex.description.toLowerCase().includes(searchVal) ||
+                    ex.category.toLowerCase().includes(searchVal)
+                );
+            }
+
+            let tTotal = 0;
+            let tCash = 0;
+            let tElec = 0;
+
+            filtered.forEach(ex => {
+                let amt = parseFloat(ex.amount) || 0;
+                tTotal += amt;
+
+                if (ex.paymentMethod === 'فيزا' || ex.paymentMethod === 'محفظة') {
+                    tElec += amt;
+                } else {
+                    tCash += amt;
+                }
+            });
+
+            document.getElementById('totalExpBox').innerText = tTotal.toFixed(2);
+            document.getElementById('cashExpBox').innerText = tCash.toFixed(2);
+            document.getElementById('elecExpBox').innerText = tElec.toFixed(2);
+
+            renderTable(filtered);
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('expensesTableBody');
+
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="padding: 3rem; color: var(--text-muted); text-align:center;">لا توجد مصروفات مسجلة في هذه الفترة.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = [...data].reverse().map(ex => {
+                let amt = parseFloat(ex.amount) || 0;
+
+                let method = ex.paymentMethod || 'كاش';
+                let payBadgeClass = 'pay-cash';
+                if (method === 'فيزا') payBadgeClass = 'pay-visa';
+                else if (method === 'محفظة') payBadgeClass = 'pay-wallet';
+
+                let deleteHtml = (currentUser.role === 'admin' || currentUser.role === 'accountant')
+                    ? `<button class="action-btn delete-btn" onclick="deleteExpense('${ex.id}')" title="حذف المصروف"><i class="bi bi-trash"></i></button>`
+                    : `<span style="color:var(--text-muted); font-size:0.8rem;">-</span>`;
+
+                return `
+                <tr>
+                    <td style="font-size:0.85rem; color:var(--text-muted);">${ex.date}</td>
+                    <td style="font-weight:bold;">${ex.description}</td>
+                    <td><span class="cat-badge">${ex.category}</span></td>
+                    <td class="amount-badge">${amt.toFixed(2)}</td>
+                    <td><span class="pay-badge ${payBadgeClass}">${method}</span></td>
+                    <td style="font-size:0.9rem;">${ex.cashier || '-'}</td>
+                    <td>${deleteHtml}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function openModal() {
+            document.getElementById('expenseForm').reset();
+            document.querySelector('input[name="payment_method"][value="كاش"]').checked = true;
+            document.getElementById('expenseModal').classList.add('active');
+            document.getElementById('eDesc').focus();
+        }
+
+        function closeModal() {
+            document.getElementById('expenseModal').classList.remove('active');
+        }
+
+        function saveExpense(event) {
+            event.preventDefault();
+
+            const desc = document.getElementById('eDesc').value.trim();
+            const amount = parseFloat(document.getElementById('eAmount').value);
+            const category = document.getElementById('eCategory').value.trim() || 'أخرى';
+            const method = document.querySelector('input[name="payment_method"]:checked').value;
+
+            const newExpense = {
+                id: Date.now().toString(),
+                date: new Date().toLocaleString('ar-EG'),
+                description: desc,
+                amount: amount,
+                category: category,
+                paymentMethod: method,
+                cashier: currentUser.name,
+                cashierUsername: currentUser.username
+            };
+
+            expensesDB.push(newExpense);
+            localStorage.setItem('pos_expenses', JSON.stringify(expensesDB));
+
+            filterAndRender();
+            closeModal();
+        }
+
+        function deleteExpense(id) {
+            if (confirm("⚠️ هل أنت متأكد من حذف هذا المصروف؟ سيؤدي ذلك إلى استرداد قيمته في حسابات الدرج.")) {
+                expensesDB = expensesDB.filter(ex => String(ex.id) !== String(id));
+                localStorage.setItem('pos_expenses', JSON.stringify(expensesDB));
+                filterAndRender();
+            }
+        }
+    </script>
+</body>
+
+</html>

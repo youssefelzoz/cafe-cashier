@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة العملاء - Casablanca Cafe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&family=Noto+Sans+Arabic:wght@100..900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="sidebar.css">
+    <script src="rbac.js"></script>
+    <style>
+        :root {
+            --primary: #facc15;
+            --primary-hover: #eab308;
+            --warning: #f59e0b;
+            --bg-dark: #2b2420;
+            --bg-panel: #382b27;
+            --text-main: #f5f5f4;
+            --text-muted: #a8a29e;
+            --border-color: #44403c;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --success: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: "Noto Sans Arabic", sans-serif !important;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            max-width: 100vw;
+            overflow-x: hidden !important;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+        }
+
+        /* 🛡️ نظام الصلاحيات */
+        body.is-cashier .admin-only {
+            display: none !important;
+        }
+
+        body[data-role="cashier"] .hide-from-cashier {
+            display: none !important;
+        }
+
+        body[data-role="accountant"] .hide-from-accountant {
+            display: none !important;
+        }
+
+        body[data-role="supervisor"] .hide-from-supervisor {
+            display: none !important;
+        }
+
+        body:not([data-role="admin"]) .admin-only {
+            display: none !important;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #5a4b42;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52403a;
+        }
+
+        /* =========================================
+           2. منطقة المحتوى (Main Content)
+           ========================================= */
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px dashed var(--border-color);
+            padding-bottom: 15px;
+        }
+
+        .page-title {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            font-family: inherit;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #000;
+            box-shadow: #dba709 0px 1px 5px 0px;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        /* --- Controls & Table --- */
+        .controls-card {
+            background: var(--bg-panel);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 1px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.2);
+            color: var(--text-main);
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.3s;
+            font-family: inherit;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary);
+        }
+
+        .stats-badge {
+            font-weight: bold;
+            color: var(--text-muted);
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .stats-badge span {
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        .table-card {
+            background: var(--bg-panel);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+
+        th {
+            background: rgba(0, 0, 0, 0.2);
+            color: var(--text-muted);
+            padding: 15px;
+            text-align: center;
+            border-bottom: 2px solid var(--border-color);
+            font-size: 0.95rem;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            text-align: center;
+            vertical-align: middle;
+            color: var(--text-main);
+        }
+
+        tr:hover {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .order-count-badge {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .balance-badge {
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            font-family: monospace;
+        }
+
+        .balance-debt {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+
+        .balance-clear {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: 0.2s;
+        }
+
+        .balance-btn {
+            color: var(--success);
+        }
+
+        .balance-btn:hover {
+            color: #34d399;
+            transform: scale(1.1);
+        }
+
+        .edit-btn {
+            color: var(--primary);
+        }
+
+        .edit-btn:hover {
+            color: var(--primary-hover);
+            transform: scale(1.1);
+        }
+
+        .delete-btn {
+            color: var(--danger);
+        }
+
+        .delete-btn:hover {
+            color: #fca5a5;
+            transform: scale(1.1);
+        }
+
+        /* =========================================
+           3. Modal Styles (النافذة المنبثقة)
+           ========================================= */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(3px);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--bg-panel);
+            padding: 30px;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border-color);
+            animation: scaleUp 0.3s ease;
+        }
+
+        @keyframes scaleUp {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            border-bottom: 1px dashed var(--border-color);
+            padding-bottom: 10px;
+            color: var(--primary);
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            text-align: right;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.2);
+            color: var(--text-main);
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+        }
+
+        select.form-control option {
+            background: var(--bg-panel);
+            color: var(--text-main);
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .btn-cancel {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            display: flex;
+            justify-content: center;
+        }
+
+        .btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .current-balance-display {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px dashed var(--border-color);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.1rem;
+            color: var(--text-muted);
+        }
+
+        .current-balance-display span {
+            font-size: 1.8rem;
+            font-weight: 900;
+            font-family: monospace;
+            display: block;
+            margin-top: 5px;
+        }
+
+        .bal-red {
+            color: var(--danger) !important;
+        }
+
+        .bal-green {
+            color: var(--success) !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="sidebar-container"></div>
+
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title"><i class="bi bi-people-fill"></i> إدارة العملاء والمديونيات</h1>
+            <button class="btn btn-primary admin-only" onclick="openModal()"><i class="bi bi-person-plus-fill"></i>
+                إضافة عميل جديد</button>
+        </div>
+
+        <div class="controls-card">
+            <input type="text" id="searchInput" class="search-input"
+                placeholder="🔍 ابحث عن عميل بالاسم أو رقم الهاتف..." onkeyup="searchCustomers()">
+            <div class="stats-badge">
+                إجمالي العملاء: <span id="totalCustomersCount">0</span>
+            </div>
+        </div>
+
+        <div class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th width="20%">اسم العميل</th>
+                        <th width="15%">رقم الهاتف</th>
+                        <th width="15%">عدد الطلبات</th>
+                        <th width="20%">حساب العميل (عليه)</th>
+                        <th width="30%">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="customersTableBody">
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <div id="customerModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header" id="modalTitle">إضافة عميل جديد</div>
+
+            <form id="customerForm" onsubmit="saveCustomer(event)">
+                <input type="hidden" id="editCustomerId">
+                <div class="form-group">
+                    <label>اسم العميل: <span style="color:var(--danger)">*</span></label>
+                    <input type="text" id="cName" class="form-control" placeholder="مثال: أحمد محمود" required>
+                </div>
+                <div class="form-group">
+                    <label>رقم الهاتف: <span style="color:var(--danger)">*</span></label>
+                    <input type="tel" id="cPhone" class="form-control" placeholder="مثال: 01012345678" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary" style="flex: 2; justify-content: center;">💾 حفظ
+                        البيانات</button>
+                    <button type="button" class="btn btn-cancel" style="flex: 1;"
+                        onclick="closeModal('customerModal')">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال الحسابات 🪄 -->
+    <div id="balanceModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">حساب العميل: <span id="balCustomerName" style="color: var(--text-main);"></span>
+            </div>
+            <div class="current-balance-display">
+                الرصيد المتبقي عليه:
+                <span id="currentBalanceDisplay" class="bal-green">0.00 ج.م</span>
+            </div>
+            <form id="balanceForm" onsubmit="saveBalance(event)">
+                <input type="hidden" id="balCustomerId">
+
+                <div class="form-group">
+                    <label>نوع العملية:</label>
+                    <select id="balOperation" class="form-control">
+                        <option value="pay">تسديد دفعة (خصم من اللي عليه)</option>
+                        <option value="debt">إضافة مديونية (حساب آجل)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>المبلغ (ج.م): <span style="color:var(--danger)">*</span></label>
+                    <input type="number" id="balAmount" class="form-control" placeholder="0.00" step="0.01" min="0.01"
+                        required>
+                </div>
+
+                <!-- 🪄 طريقة الدفع (تظهر فقط في حالة التسديد) -->
+                <div class="form-group" id="paymentMethodGroup">
+                    <label>طريقة الدفع:</label>
+                    <select id="balPaymentMethod" class="form-control">
+                        <option value="كاش">💵 كاش (للدرج)</option>
+                        <option value="فيزا">💳 فيزا / ماكينة بنكية</option>
+                        <option value="محفظة">📱 محفظة (فودافون كاش)</option>
+                    </select>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary"
+                        style="flex: 2; justify-content: center; background: var(--success); color: white;">حفظ العملية
+                        <i class="bi bi-check2-circle"></i></button>
+                    <button type="button" class="btn btn-cancel" style="flex: 1;"
+                        onclick="closeModal('balanceModal')">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="sidebar.js"></script>
+    <script>
+        // ==========================================
+        // 1. الحماية وإعدادات المستخدم وتفعيل الصلاحيات
+        // ==========================================
+        const securityCheck = JSON.parse(sessionStorage.getItem('pos_current_user'));
+
+        window.onload = function () {
+            if (!securityCheck) {
+                window.location.replace("login.html");
+                return;
+            }
+
+            const currentRole = securityCheck.role ? securityCheck.role.trim().toLowerCase() : 'cashier';
+            document.body.setAttribute('data-role', currentRole);
+
+            const options = { year: 'numeric', month: 'numeric', day: 'numeric' };
+            const dateDisplayEl = document.getElementById('dateDisplay');
+            if (dateDisplayEl) {
+                dateDisplayEl.innerText = new Date().toLocaleDateString('ar-EG', options);
+            }
+
+            loadDatabase();
+        };
+
+        function logout() {
+            if (confirm("هل تريد تسجيل الخروج؟")) {
+                sessionStorage.removeItem('pos_current_user');
+                window.location.replace("login.html");
+            }
+        }
+
+        // ==========================================
+        // 2. إدارة قاعدة بيانات العملاء
+        // ==========================================
+        let customersDB = [];
+        let historyDB = [];
+
+        function loadDatabase() {
+            const savedCustomers = localStorage.getItem('pos_customers');
+            if (savedCustomers) {
+                customersDB = JSON.parse(savedCustomers);
+                customersDB.forEach(c => {
+                    if (c.balance === undefined) c.balance = 0;
+                });
+            }
+
+            const savedHistory = localStorage.getItem('pos_history');
+            if (savedHistory) historyDB = JSON.parse(savedHistory);
+
+            renderTable();
+        }
+
+        function getCustomerOrderCount(phone) {
+            if (!phone || phone === '-') return 0;
+            return historyDB.filter(tx => tx.customerPhone === phone).length;
+        }
+
+        function renderTable(dataToRender = customersDB) {
+            const tbody = document.getElementById('customersTableBody');
+            document.getElementById('totalCustomersCount').innerText = customersDB.length;
+
+            if (dataToRender.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="padding: 3rem; color: var(--text-muted); text-align:center;">لا يوجد عملاء مسجلين حالياً.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = [...dataToRender].reverse().map(c => {
+                let orderCount = getCustomerOrderCount(c.phone);
+
+                let bal = parseFloat(c.balance || 0);
+                let balHtml = bal > 0
+                    ? `<span class="balance-badge balance-debt">${bal.toFixed(2)} عليه</span>`
+                    : `<span class="balance-badge balance-clear">خالص (0.00)</span>`;
+
+                return `
+                <tr>
+                    <td style="color: var(--text-main); font-weight: bold; font-size: 1.05rem;">${c.name}</td>
+                    <td style="color: var(--primary); font-family: monospace; font-size: 1.1rem;">${c.phone}</td>
+                    <td><span class="order-count-badge">${orderCount} طلب</span></td>
+                    <td>${balHtml}</td>
+                    <td>
+                        <div class="actions-cell">
+                            <button class="action-btn balance-btn" onclick="openBalanceModal('${c.id}')" title="إدارة الحساب المالي"><i class="bi bi-wallet2"></i></button>
+                            <button class="action-btn edit-btn admin-only" onclick="openModal('${c.id}')" title="تعديل البيانات"><i class="bi bi-pencil-square"></i></button>
+                            <button class="action-btn delete-btn admin-only" onclick="deleteCustomer('${c.id}')" title="حذف"><i class="bi bi-trash"></i></button>
+                        </div>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 3. الإضافة والتعديل الأساسي
+        // ==========================================
+        function openModal(editId = null) {
+            const modal = document.getElementById('customerModal');
+            const title = document.getElementById('modalTitle');
+            const form = document.getElementById('customerForm');
+
+            form.reset();
+
+            if (editId) {
+                title.innerText = "✏️ تعديل بيانات العميل";
+                const customer = customersDB.find(c => c.id === editId);
+                if (customer) {
+                    document.getElementById('editCustomerId').value = customer.id;
+                    document.getElementById('cName').value = customer.name;
+                    document.getElementById('cPhone').value = customer.phone;
+                }
+            } else {
+                title.innerText = "➕ إضافة عميل جديد";
+                document.getElementById('editCustomerId').value = '';
+            }
+
+            modal.classList.add('active');
+            document.getElementById('cName').focus();
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        function saveCustomer(event) {
+            event.preventDefault();
+
+            const editId = document.getElementById('editCustomerId').value;
+            const name = document.getElementById('cName').value.trim();
+            const phone = document.getElementById('cPhone').value.trim();
+
+            const isDuplicate = customersDB.some(c => c.phone === phone && String(c.id) !== String(editId));
+            if (isDuplicate) return alert("⚠️ هذا الرقم مسجل لعميل آخر بالفعل!");
+
+            if (editId) {
+                const index = customersDB.findIndex(c => String(c.id) === String(editId));
+                if (index !== -1) {
+                    let oldPhone = customersDB[index].phone;
+                    customersDB[index].name = name;
+                    customersDB[index].phone = phone;
+
+                    if (oldPhone !== phone) {
+                        historyDB.forEach(tx => {
+                            if (tx.customerPhone === oldPhone) {
+                                tx.customerPhone = phone;
+                                tx.customerName = name;
+                            }
+                        });
+                        localStorage.setItem('pos_history', JSON.stringify(historyDB));
+                    }
+                }
+            } else {
+                customersDB.push({
+                    id: Date.now().toString(),
+                    name: name,
+                    phone: phone,
+                    balance: 0,
+                    dateAdded: new Date().toLocaleDateString('ar-EG')
+                });
+            }
+
+            localStorage.setItem('pos_customers', JSON.stringify(customersDB));
+            renderTable();
+            closeModal('customerModal');
+        }
+
+        // ==========================================
+        // 4. إدارة الحسابات المالية للعميل 🪄 (الجديد هنا)
+        // ==========================================
+
+        // 🪄 مراقبة تغيير نوع العملية لإظهار/إخفاء طريقة الدفع
+        document.getElementById('balOperation').addEventListener('change', function () {
+            const paymentGroup = document.getElementById('paymentMethodGroup');
+            if (this.value === 'pay') {
+                paymentGroup.style.display = 'block'; // لو بيسدد نسأله سدد إزاي
+            } else {
+                paymentGroup.style.display = 'none';  // لو بيستلف نلغي طريقة الدفع
+            }
+        });
+
+        function openBalanceModal(id) {
+            const customer = customersDB.find(c => String(c.id) === String(id));
+            if (!customer) return;
+
+            document.getElementById('balCustomerId').value = customer.id;
+            document.getElementById('balCustomerName').innerText = customer.name;
+
+            // إعادة تعيين الفورم والوضع الافتراضي
+            document.getElementById('balanceForm').reset();
+            document.getElementById('balOperation').value = 'pay';
+            document.getElementById('paymentMethodGroup').style.display = 'block';
+            document.getElementById('balPaymentMethod').value = 'كاش';
+
+            let bal = parseFloat(customer.balance || 0);
+            let displaySpan = document.getElementById('currentBalanceDisplay');
+
+            displaySpan.innerText = `${bal.toFixed(2)} ج.م`;
+
+            if (bal > 0) {
+                displaySpan.className = "bal-red";
+            } else {
+                displaySpan.className = "bal-green";
+            }
+
+            document.getElementById('balanceModal').classList.add('active');
+            document.getElementById('balAmount').focus();
+        }
+
+        function saveBalance(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('balCustomerId').value;
+            const operation = document.getElementById('balOperation').value;
+            const amount = parseFloat(document.getElementById('balAmount').value);
+            const paymentMethod = document.getElementById('balPaymentMethod').value; // 🪄 طريقة الدفع
+
+            const index = customersDB.findIndex(c => String(c.id) === String(id));
+            if (index === -1) return;
+
+            let currentBal = parseFloat(customersDB[index].balance || 0);
+
+            if (operation === 'debt') {
+                currentBal += amount;
+            } else if (operation === 'pay') {
+                currentBal -= amount;
+                if (currentBal < 0) currentBal = 0;
+
+                // 🪄 تسجيل طريقة الدفع مع الفلوس اللي دخلت
+                let paymentsDB = JSON.parse(localStorage.getItem('pos_payments')) || [];
+                const currentUser = JSON.parse(sessionStorage.getItem('pos_current_user'));
+
+                paymentsDB.push({
+                    id: Date.now().toString(),
+                    date: new Date().toLocaleString('ar-EG'),
+                    customerId: id,
+                    customerName: customersDB[index].name,
+                    amount: amount,
+                    method: paymentMethod, // 🪄 (كاش/فيزا/محفظة)
+                    cashier: currentUser ? currentUser.name : 'مدير النظام'
+                });
+                localStorage.setItem('pos_payments', JSON.stringify(paymentsDB));
+            }
+
+            customersDB[index].balance = currentBal;
+            localStorage.setItem('pos_customers', JSON.stringify(customersDB));
+
+            renderTable();
+            closeModal('balanceModal');
+        }
+
+        // ==========================================
+        // 5. الحذف والبحث
+        // ==========================================
+        function deleteCustomer(id) {
+            const customer = customersDB.find(c => String(c.id) === String(id));
+            if (customer && customer.balance > 0) {
+                return alert(`لا يمكن حذف العميل (${customer.name}) لأن عليه مديونية بقيمة ${customer.balance} ج.م! يرجى تصفية الحساب أولاً.`);
+            }
+
+            if (confirm("هل أنت متأكد من حذف هذا العميل؟")) {
+                customersDB = customersDB.filter(c => String(c.id) !== String(id));
+                localStorage.setItem('pos_customers', JSON.stringify(customersDB));
+                renderTable();
+            }
+        }
+
+        function searchCustomers() {
+            const term = document.getElementById('searchInput').value.trim().toLowerCase();
+            if (term === '') {
+                renderTable();
+            } else {
+                const filtered = customersDB.filter(c =>
+                    c.name.toLowerCase().includes(term) ||
+                    c.phone.includes(term)
+                );
+                renderTable(filtered);
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة الموظفين والرواتب - Casablanca Cafe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&family=Noto+Sans+Arabic:wght@100..900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="sidebar.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="rbac.js"></script>
+    <style>
+        :root {
+            --primary: #facc15;
+            --primary-hover: #eab308;
+            --bg-dark: #2b2420;
+            --bg-panel: #382b27;
+            --text-main: #f5f5f4;
+            --text-muted: #a8a29e;
+            --border-color: #44403c;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: "Noto Sans Arabic", sans-serif !important;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            max-width: 100vw;
+            overflow-x: hidden !important;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+        }
+
+        /* 🛡️ نظام الصلاحيات */
+        body[data-role="cashier"] .hide-from-cashier {
+            display: none !important;
+        }
+
+        body[data-role="accountant"] .hide-from-accountant {
+            display: none !important;
+        }
+
+        body[data-role="supervisor"] .hide-from-supervisor {
+            display: none !important;
+        }
+
+        body:not([data-role="admin"]) .admin-only {
+            display: none !important;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #5a4b42;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52403a;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .page-header,
+        .table-card {
+            max-width: 1100px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px dashed var(--border-color);
+            padding-bottom: 15px;
+        }
+
+        .page-title {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            font-family: inherit;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #000;
+            box-shadow: #dba709 0px 1px 5px 0px;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        .table-card {
+            background: var(--bg-panel);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        th {
+            background: rgba(0, 0, 0, 0.2);
+            color: var(--text-muted);
+            padding: 15px;
+            text-align: center;
+            border-bottom: 2px solid var(--border-color);
+            font-size: 0.95rem;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            text-align: center;
+            vertical-align: middle;
+            color: var(--text-main);
+        }
+
+        tr:hover {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .role-badge {
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .role-admin {
+            background: rgba(250, 204, 21, 0.15);
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+
+        .role-cashier {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .role-accountant {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--info);
+            border: 1px solid var(--info);
+        }
+
+        .role-supervisor {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+            border: 1px solid var(--warning);
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin: 0 5px;
+            transition: 0.2s;
+        }
+
+        .edit-btn {
+            color: var(--info);
+        }
+
+        .edit-btn:hover {
+            color: #60a5fa;
+            transform: scale(1.1);
+        }
+
+        .salary-btn {
+            color: var(--success);
+        }
+
+        .salary-btn:hover {
+            color: #34d399;
+            transform: scale(1.1);
+        }
+
+        .delete-btn {
+            color: var(--danger);
+        }
+
+        .delete-btn:hover {
+            color: #fca5a5;
+            transform: scale(1.1);
+        }
+
+        .disabled-btn {
+            color: var(--border-color);
+            cursor: not-allowed;
+        }
+
+        /* =========================================
+           3. Modal Styles 🪄 (مضغوطة وملمومة)
+           ========================================= */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(3px);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--bg-panel);
+            padding: 15px 20px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 450px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border-color);
+            animation: scaleUp 0.3s ease;
+        }
+
+        @keyframes scaleUp {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            font-size: 1.15rem;
+            font-weight: bold;
+            margin-bottom: 12px;
+            border-bottom: 1px dashed var(--border-color);
+            padding-bottom: 8px;
+            color: var(--primary);
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 10px;
+            text-align: right;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            color: var(--text-muted);
+            margin-bottom: 3px;
+            font-size: 0.85rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.2);
+            color: var(--text-main);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+        }
+
+        select.form-control option {
+            background-color: var(--bg-panel);
+            color: var(--text-main);
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .btn-cancel {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            flex: 1;
+            justify-content: center;
+            transition: 0.3s;
+            padding: 8px;
+            font-size: 0.9rem;
+        }
+
+        .btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .btn-save {
+            flex: 2;
+            justify-content: center;
+            border: none;
+            padding: 8px;
+            font-size: 0.9rem;
+        }
+
+        /* --- ستايلات الرواتب המدمجة بقوة --- */
+        .salary-modal-box {
+            max-width: 460px !important;
+        }
+
+        .input-group-modern {
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            overflow: hidden;
+            transition: 0.3s;
+        }
+
+        .input-group-modern:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.1);
+        }
+
+        .input-group-modern .icon {
+            padding: 6px 10px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            border-left: 1px solid var(--border-color);
+            font-size: 0.9rem;
+        }
+
+        .input-group-modern input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 6px 10px;
+            color: var(--text-main);
+            font-weight: bold;
+            font-size: 0.9rem;
+            outline: none;
+            width: 100%;
+        }
+
+        .success-group:focus-within {
+            border-color: var(--success);
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.1);
+        }
+
+        .success-group input,
+        .success-group .icon {
+            color: var(--success);
+        }
+
+        .danger-group:focus-within {
+            border-color: var(--danger);
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.1);
+        }
+
+        .danger-group input,
+        .danger-group .icon {
+            color: var(--danger);
+        }
+
+        .net-salary-card {
+            background: rgba(16, 185, 129, 0.1);
+            border: 2px dashed var(--success);
+            padding: 8px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 5px;
+        }
+
+        .net-salary-title {
+            color: var(--success);
+            font-weight: bold;
+            margin-bottom: 2px;
+            font-size: 0.85rem;
+        }
+
+        .net-salary-value {
+            font-size: 1.4rem;
+            font-weight: 900;
+            color: var(--success);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- السايد بار الموحد هيتحقن هنا -->
+    <div id="sidebar-container"></div>
+
+    <main class="main-content" id="mainContent">
+        <div class="page-header">
+            <h1 class="page-title"><i class="bi bi-person-vcard"></i> إدارة الموظفين والصلاحيات</h1>
+            <button class="btn btn-primary" onclick="openModal()"><i class="bi bi-person-plus"></i> إضافة موظف
+                جديد</button>
+        </div>
+
+        <div class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th width="25%">الاسم بالكامل</th>
+                        <th width="15%">اسم الدخول</th>
+                        <th width="15%">كلمة المرور</th>
+                        <th width="20%">المنصب والصلاحية</th>
+                        <th width="25%">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <div id="userModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header" id="modalTitle">إضافة موظف جديد</div>
+
+            <form id="userForm" onsubmit="saveUser(event)">
+                <input type="hidden" id="editUserId">
+                <div class="form-group">
+                    <label>الاسم بالكامل: <span style="color:var(--danger)">*</span></label>
+                    <input type="text" id="uName" class="form-control" placeholder="مثال: أحمد محمود علي" required>
+                </div>
+                <div class="form-group">
+                    <label>اسم المستخدم (للدخول): <span style="color:var(--danger)">*</span></label>
+                    <input type="text" id="uUsername" class="form-control" placeholder="مثال: ahmed123" required>
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور: <span style="color:var(--danger)">*</span></label>
+                    <input type="text" id="uPassword" class="form-control" placeholder="أدخل كلمة المرور" required>
+                </div>
+                <div class="form-group">
+                    <label>المنصب (الصلاحيات): <span style="color:var(--danger)">*</span></label>
+                    <select id="uRole" class="form-control" required>
+                        <option value="cashier">كاشير (مبيعات ومرتجعات)</option>
+                        <option value="supervisor">مشرف صالة (تشغيل وأصناف)</option>
+                        <option value="accountant">محاسب (تقارير ومصروفات)</option>
+                        <option value="admin">مدير نظام (تحكم كامل)</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary btn-save">💾 حفظ البيانات</button>
+                    <button type="button" class="btn btn-cancel" onclick="closeModal('userModal')">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال الرواتب المدمج والملموم -->
+    <div id="salaryModal" class="modal-overlay">
+        <div class="modal-box salary-modal-box">
+            <div class="modal-header" id="salaryModalTitle">الراتب والخصومات</div>
+
+            <form id="salaryForm" onsubmit="saveSalary(event)">
+                <input type="hidden" id="salaryUserId">
+
+                <div style="display:flex; gap:10px; margin-bottom: 10px;" class="flex-row">
+                    <div style="flex:1;">
+                        <label
+                            style="display:block; margin-bottom:3px; color:var(--text-muted); font-weight:bold; font-size:0.85rem; text-align: right;">المرتب
+                            الأساسي (ج.م):</label>
+                        <div class="input-group-modern">
+                            <div class="icon"><i class="bi bi-wallet2"></i></div>
+                            <input type="text" id="sBasic" value="0" oninput="formatNumberInput(this); calcNetSalary()">
+                        </div>
+                    </div>
+                    <div style="flex:1;">
+                        <label
+                            style="display:block; margin-bottom:3px; color:var(--text-muted); font-weight:bold; font-size:0.85rem; text-align: right;">المكافآت
+                            (ج.م):</label>
+                        <div class="input-group-modern success-group">
+                            <div class="icon"><i class="bi bi-gift-fill"></i></div>
+                            <input type="text" id="sBonus" value="0" oninput="formatNumberInput(this); calcNetSalary()">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 🪄 إجمالي المبيعات والعمولة في سطر واحد ملموم جداً -->
+                <div style="margin-bottom: 10px;">
+                    <label
+                        style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:4px; color:var(--text-muted); font-weight:bold; font-size:0.85rem;">
+                        <span>نسبة العمولة (%): <br><span
+                                style="color:var(--info); font-size:0.75rem; display:inline-block; margin-top:2px;"><i
+                                    class="bi bi-graph-up-arrow"></i> المبيعات: <span id="employeeTotalSales">0</span>
+                                ج.م</span></span>
+                        <span id="commissionCalcAmount" style="color:var(--primary); font-size:0.85rem;">= 0 ج.م
+                            عمولة</span>
+                    </label>
+                    <div class="input-group-modern">
+                        <div class="icon"><i class="bi bi-percent"></i></div>
+                        <input type="text" id="sCommission" value="0"
+                            oninput="formatNumberInput(this); calcNetSalary()">
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:10px; margin-bottom: 10px;" class="flex-row">
+                    <div style="flex:1;">
+                        <label
+                            style="display:block; margin-bottom:3px; color:var(--danger); font-weight:bold; font-size:0.85rem; text-align: right;">السلفيات
+                            (ج.م):</label>
+                        <div class="input-group-modern danger-group">
+                            <div class="icon"><i class="bi bi-cash-stack"></i></div>
+                            <input type="text" id="sAdvances" value="0"
+                                oninput="formatNumberInput(this); calcNetSalary()">
+                        </div>
+                    </div>
+                    <div style="flex:1;">
+                        <label
+                            style="display:block; margin-bottom:3px; color:var(--danger); font-weight:bold; font-size:0.85rem; text-align: right;">الخصومات
+                            (ج.م):</label>
+                        <div class="input-group-modern danger-group">
+                            <div class="icon"><i class="bi bi-x-circle"></i></div>
+                            <input type="text" id="sDeductions" value="0"
+                                oninput="formatNumberInput(this); calcNetSalary()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="net-salary-card">
+                    <div class="net-salary-title">صافي المستحق للموظف</div>
+                    <div id="sNetDisplay" class="net-salary-value">0.00 ج.م</div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-save"
+                        style="background:var(--success); color:#fff; font-size: 0.95rem;">💰 اعتماد التعديلات</button>
+                    <button type="button" class="btn btn-cancel" onclick="closeModal('salaryModal')">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="sidebar.js"></script>
+
+    <script>
+        const securityCheck = JSON.parse(sessionStorage.getItem('pos_current_user'));
+
+        window.onload = function () {
+            if (!securityCheck) {
+                window.location.replace("login.html");
+                return;
+            }
+
+            // تفعيل الصلاحيات على البودي مباشرة
+            const currentRole = securityCheck.role ? securityCheck.role.trim().toLowerCase() : 'cashier';
+            document.body.setAttribute('data-role', currentRole);
+
+            loadUsers();
+        };
+
+        let usersDB = [];
+
+        function loadUsers() {
+            const savedData = localStorage.getItem('pos_users');
+            if (savedData) {
+                usersDB = JSON.parse(savedData);
+            } else {
+                usersDB = [{ id: "1", name: "مدير النظام", username: "admin", password: "123", role: "admin", salary: 0, bonus: 0, commissionPercent: 0, advances: 0, deductions: 0 }];
+                localStorage.setItem('pos_users', JSON.stringify(usersDB));
+            }
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('usersTableBody');
+            tbody.innerHTML = usersDB.map(u => {
+                let roleHtml = '';
+                if (u.role === 'admin') roleHtml = `<span class="role-badge role-admin">مدير نظام</span>`;
+                else if (u.role === 'accountant') roleHtml = `<span class="role-badge role-accountant">محاسب مالية</span>`;
+                else if (u.role === 'supervisor') roleHtml = `<span class="role-badge role-supervisor">مشرف صالة</span>`;
+                else roleHtml = `<span class="role-badge role-cashier">كاشير مبيعات</span>`;
+
+                let isMe = (securityCheck && String(u.id) === String(securityCheck.id));
+                let deleteBtnHtml = isMe
+                    ? `<button class="action-btn disabled-btn" title="لا يمكنك حذف حسابك الحالي"><i class="bi bi-trash"></i></button>`
+                    : `<button class="action-btn delete-btn" onclick="deleteUser('${u.id}')" title="حذف الموظف"><i class="bi bi-trash"></i></button>`;
+
+                return `
+                <tr>
+                    <td style="font-weight: bold;">${u.name}</td>
+                    <td style="color: var(--primary);">${u.username}</td>
+                    <td style="font-family: monospace; letter-spacing: 2px;">${u.password}</td>
+                    <td>${roleHtml}</td>
+                    <td>
+                        <div style="display:flex; justify-content:center; gap:10px;">
+                            <button class="action-btn salary-btn" onclick="openSalaryModal('${u.id}')" title="السلف والخصومات والراتب"><i class="bi bi-wallet2"></i></button>
+                            <button class="action-btn edit-btn" onclick="openModal('${u.id}')" title="تعديل البيانات الأساسية"><i class="bi bi-pencil-square"></i></button>
+                            ${deleteBtnHtml}
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function openModal(editId = null) {
+            const modal = document.getElementById('userModal');
+            const title = document.getElementById('modalTitle');
+            const form = document.getElementById('userForm');
+            form.reset();
+
+            if (editId) {
+                title.innerText = "✏️ تعديل بيانات الموظف";
+                const user = usersDB.find(u => String(u.id) === String(editId));
+                if (user) {
+                    document.getElementById('editUserId').value = user.id;
+                    document.getElementById('uName').value = user.name;
+                    document.getElementById('uUsername').value = user.username;
+                    document.getElementById('uPassword').value = user.password;
+                    document.getElementById('uRole').value = user.role;
+                }
+            } else {
+                title.innerText = "➕ إضافة موظف جديد";
+                document.getElementById('editUserId').value = '';
+                document.getElementById('uRole').value = 'cashier';
+            }
+
+            modal.classList.add('active');
+            document.getElementById('uName').focus();
+        }
+
+        function saveUser(event) {
+            event.preventDefault();
+            const editId = document.getElementById('editUserId').value;
+            const name = document.getElementById('uName').value.trim();
+            const username = document.getElementById('uUsername').value.trim();
+            const password = document.getElementById('uPassword').value.trim();
+            const role = document.getElementById('uRole').value;
+
+            const isDuplicateUsername = usersDB.some(u => u.username === username && String(u.id) !== String(editId));
+            if (isDuplicateUsername) return alert("⚠️ اسم الدخول (Username) مسجل بالفعل! الرجاء اختيار اسم آخر.");
+
+            const isDuplicateName = usersDB.some(u => u.name === name && String(u.id) !== String(editId));
+            if (isDuplicateName) return alert("⚠️ هذا الاسم بالكامل مسجل بالفعل لموظف آخر! الرجاء كتابة اسم مختلف.");
+
+            if (editId) {
+                const index = usersDB.findIndex(u => String(u.id) === String(editId));
+                if (index !== -1) {
+                    usersDB[index].name = name;
+                    usersDB[index].username = username;
+                    usersDB[index].password = password;
+                    usersDB[index].role = role;
+
+                    if (securityCheck && String(editId) === String(securityCheck.id)) {
+                        securityCheck.name = name;
+                        securityCheck.role = role;
+                        sessionStorage.setItem('pos_current_user', JSON.stringify(securityCheck));
+                        document.body.setAttribute('data-role', role);
+                    }
+                }
+            } else {
+                const newId = Date.now().toString();
+                usersDB.push({ id: newId, name: name, username: username, password: password, role: role, salary: 0, bonus: 0, commissionPercent: 0, advances: 0, deductions: 0 });
+            }
+
+            localStorage.setItem('pos_users', JSON.stringify(usersDB));
+            renderTable();
+            closeModal('userModal');
+        }
+
+        let currentEmployeeSales = 0;
+
+        function formatNumberInput(input) {
+            let val = input.value;
+            val = val.replace(/[^0-9.]/g, '');
+            val = val.replace(/(\..*)\./g, '$1');
+            input.value = val;
+        }
+
+        function openSalaryModal(userId) {
+            const user = usersDB.find(u => String(u.id) === String(userId));
+            if (!user) return;
+
+            const historyDB = JSON.parse(localStorage.getItem('pos_history')) || [];
+            currentEmployeeSales = historyDB.filter(tx => tx.cashierUsername === user.username || (!tx.cashierUsername && tx.cashier === user.name)).reduce((sum, tx) => sum + (parseFloat(tx.total) || 0), 0);
+
+            document.getElementById('salaryModalTitle').innerHTML = `الملف المالي لـ <span style="color:var(--text-main);">${user.name}</span>`;
+            document.getElementById('salaryUserId').value = user.id;
+            document.getElementById('employeeTotalSales').innerText = currentEmployeeSales.toFixed(2);
+
+            document.getElementById('sBasic').value = user.salary || "0";
+            document.getElementById('sBonus').value = user.bonus || "0";
+            document.getElementById('sCommission').value = user.commissionPercent || "0";
+            document.getElementById('sAdvances').value = user.advances || "0";
+            document.getElementById('sDeductions').value = user.deductions || "0";
+
+            calcNetSalary();
+            document.getElementById('salaryModal').classList.add('active');
+        }
+
+        function calcNetSalary() {
+            let basic = parseFloat(document.getElementById('sBasic').value) || 0;
+            let bonus = parseFloat(document.getElementById('sBonus').value) || 0;
+            let commissionPercent = parseFloat(document.getElementById('sCommission').value) || 0;
+            let advances = parseFloat(document.getElementById('sAdvances').value) || 0;
+            let deductions = parseFloat(document.getElementById('sDeductions').value) || 0;
+
+            let commissionAmount = currentEmployeeSales * (commissionPercent / 100);
+            document.getElementById('commissionCalcAmount').innerText = `= ${commissionAmount.toFixed(2)} ج.م`;
+
+            let net = (basic + bonus + commissionAmount) - (advances + deductions);
+
+            let netEl = document.getElementById('sNetDisplay');
+            netEl.innerText = net.toFixed(2) + " ج.م";
+
+            if (net < 0) {
+                netEl.style.color = "var(--danger)";
+            } else {
+                netEl.style.color = "var(--success)";
+            }
+        }
+
+        function saveSalary(event) {
+            event.preventDefault();
+            const userId = document.getElementById('salaryUserId').value;
+            const index = usersDB.findIndex(u => String(u.id) === String(userId));
+
+            if (index !== -1) {
+                usersDB[index].salary = parseFloat(document.getElementById('sBasic').value) || 0;
+                usersDB[index].bonus = parseFloat(document.getElementById('sBonus').value) || 0;
+                usersDB[index].commissionPercent = parseFloat(document.getElementById('sCommission').value) || 0;
+                usersDB[index].advances = parseFloat(document.getElementById('sAdvances').value) || 0;
+                usersDB[index].deductions = parseFloat(document.getElementById('sDeductions').value) || 0;
+
+                localStorage.setItem('pos_users', JSON.stringify(usersDB));
+                alert(`✅ تم تحديث الملف المالي لـ ${usersDB[index].name} بنجاح.`);
+                closeModal('salaryModal');
+            }
+        }
+
+        function deleteUser(id) {
+            if (securityCheck && String(id) === String(securityCheck.id)) {
+                return alert("⛔ لا يمكنك حذف حسابك أثناء تسجيل الدخول به!");
+            }
+            if (confirm("هل أنت متأكد من حذف هذا الموظف؟ لن يتمكن من الدخول للنظام بعد الآن.")) {
+                usersDB = usersDB.filter(u => String(u.id) !== String(id));
+                localStorage.setItem('pos_users', JSON.stringify(usersDB));
+                renderTable();
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+    </script>
+</body>
+
+</html>

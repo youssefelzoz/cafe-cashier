@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل الدخول - Casablanca Cafe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --primary: #facc15;
+            --primary-hover: #eab308;
+            --bg-dark: #2b2420;
+            --bg-panel: #382b27;
+            --text-main: #f5f5f4;
+            --text-muted: #a8a29e;
+            --border-color: #44403c;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: "Noto Sans Arabic", sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background-image: radial-gradient(circle at top right, rgba(250, 204, 21, 0.05), transparent 40%),
+                radial-gradient(circle at bottom left, rgba(250, 204, 21, 0.05), transparent 40%);
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 850px;
+            display: flex;
+            background: var(--bg-panel);
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            flex-wrap: wrap;
+        }
+
+        /* الجزء الأيمن (الفورم) */
+        .login-form-section {
+            flex: 1;
+            padding: 40px;
+            min-width: 350px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .brand {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .brand-icon {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 10px;
+            line-height: 1;
+        }
+
+        .brand h1 {
+            font-size: 1.8rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .brand p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: 0.3s;
+        }
+
+        .input-group:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.1);
+        }
+
+        .input-group i {
+            padding: 12px 15px;
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            border-left: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .input-group input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 12px 15px;
+            color: var(--text-main);
+            font-size: 1rem;
+            outline: none;
+            font-weight: bold;
+            font-family: inherit;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: #000;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 900;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-login:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(250, 204, 21, 0.3);
+        }
+
+        .error-msg {
+            color: var(--danger);
+            background: rgba(239, 68, 68, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: none;
+            border: 1px dashed var(--danger);
+        }
+
+        /* الجزء الأيسر (الديمو) */
+        .demo-section {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-width: 350px;
+        }
+
+        .demo-title {
+            font-size: 1.3rem;
+            color: var(--primary);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 900;
+        }
+
+        .demo-desc {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .demo-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .demo-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .demo-card:hover {
+            transform: translateY(-3px);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .demo-card i {
+            font-size: 1.8rem;
+        }
+
+        .demo-card.admin:hover {
+            border-color: var(--primary);
+        }
+
+        .demo-card.admin i {
+            color: var(--primary);
+        }
+
+        .demo-card.acc:hover {
+            border-color: var(--info);
+        }
+
+        .demo-card.acc i {
+            color: var(--info);
+        }
+
+        .demo-card.sup:hover {
+            border-color: var(--warning);
+        }
+
+        .demo-card.sup i {
+            color: var(--warning);
+        }
+
+        .demo-card.cash:hover {
+            border-color: var(--success);
+        }
+
+        .demo-card.cash i {
+            color: var(--success);
+        }
+
+        .demo-card strong {
+            font-size: 0.95rem;
+            color: var(--text-main);
+        }
+
+        .demo-card span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+
+        .portfolio-badge {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px dashed var(--border-color);
+            padding-top: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .login-container {
+                flex-direction: column;
+            }
+
+            .demo-section {
+                border-right: none;
+                border-top: 1px solid var(--border-color);
+                padding: 30px 20px;
+            }
+
+            .login-form-section {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-container">
+
+        <!-- الفورم الأساسي -->
+        <div class="login-form-section">
+            <div class="brand">
+                <i class="bi bi-cup-hot-fill brand-icon"></i>
+                <h1>Casablanca Cafe</h1>
+                <p>نظام إدارة الكافيه ونقاط البيع (POS)</p>
+            </div>
+
+            <div id="errorMsg" class="error-msg">⚠️ اسم المستخدم أو كلمة المرور غير صحيحة!</div>
+
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>اسم المستخدم (Username)</label>
+                    <div class="input-group">
+                        <i class="bi bi-person-fill"></i>
+                        <input type="text" id="username" placeholder="أدخل اسم المستخدم..." required autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>كلمة المرور (Password)</label>
+                    <div class="input-group">
+                        <i class="bi bi-lock-fill"></i>
+                        <input type="password" id="password" placeholder="أدخل كلمة المرور..." required
+                            autocomplete="off">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-login">
+                    تسجيل الدخول <i class="bi bi-box-arrow-in-left"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- قسم الحسابات التجريبية (للبورتفوليو) -->
+        <div class="demo-section">
+            <h2 class="demo-title"><i class="bi bi-rocket-takeoff-fill"></i> تجربة النظام (Demo)</h2>
+            <p class="demo-desc">اختر أحد الحسابات التالية لتجربة النظام بصلاحيات مختلفة. سيتم تسجيل الدخول تلقائياً.
+            </p>
+
+            <div class="demo-grid">
+                <!-- الأدمن -->
+                <div class="demo-card admin" onclick="autoFillAndLogin('admin', '123')">
+                    <i class="bi bi-person-vcard-fill"></i>
+                    <strong>مدير النظام</strong>
+                    <span>يتحكم بكل شيء</span>
+                </div>
+
+                <!-- المحاسب -->
+                <div class="demo-card acc" onclick="autoFillAndLogin('acc', '123')">
+                    <i class="bi bi-calculator-fill"></i>
+                    <strong>محاسب مالية</strong>
+                    <span>تقارير ومصروفات</span>
+                </div>
+
+                <!-- مشرف الصالة -->
+                <div class="demo-card sup" onclick="autoFillAndLogin('sup', '123')">
+                    <i class="bi bi-clipboard-check-fill"></i>
+                    <strong>مشرف صالة</strong>
+                    <span>إدارة المنيو والطلبات</span>
+                </div>
+
+                <!-- الكاشير -->
+                <div class="demo-card cash" onclick="autoFillAndLogin('cash', '123')">
+                    <i class="bi bi-cash-register"></i>
+                    <strong>كاشير مبيعات</strong>
+                    <span>شاشة الـ POS فقط</span>
+                </div>
+            </div>
+
+            <div class="portfolio-badge">
+                <i class="bi bi-code-slash"></i> تم التطوير بواسطة <strong>يوسف</strong> | Portfolio Demo Version
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 🪄 بمجرد تحميل الصفحة، هنتأكد إن الحسابات والمنتجات التجريبية موجودة
+        window.onload = function () {
+            // تنظيف الجلسة القديمة لو موجودة
+            sessionStorage.removeItem('pos_current_user');
+
+            // 1. الحسابات الافتراضية
+            const defaultDemoUsers = [
+                { id: "1", name: "مدير النظام (أدمن)", username: "admin", password: "123", role: "admin", salary: 5000, bonus: 0, commissionPercent: 0, advances: 0, deductions: 0 },
+                { id: "2", name: "محاسب الكافيه", username: "acc", password: "123", role: "accountant", salary: 4000, bonus: 0, commissionPercent: 0, advances: 0, deductions: 0 },
+                { id: "3", name: "مشرف الصالة", username: "sup", password: "123", role: "supervisor", salary: 3500, bonus: 0, commissionPercent: 0, advances: 0, deductions: 0 },
+                { id: "4", name: "كاشير الوردية", username: "cash", password: "123", role: "cashier", salary: 3000, bonus: 0, commissionPercent: 0, advances: 0, deductions: 0 }
+            ];
+
+            // 2. منيو المنتجات الافتراضي (Demo Menu) ☕🍰
+            const defaultProducts = [
+                { id: "p1", name: "قهوة اسبريسو ☕", price: 25, category: "مشروبات ساخنة" },
+                { id: "p2", name: "كابتشينو ☕", price: 40, category: "مشروبات ساخنة" },
+                { id: "p3", name: "لاتيه ☕", price: 45, category: "مشروبات ساخنة" },
+                { id: "p4", name: "قهوة تركي (سادة/مظبوط)", price: 20, category: "مشروبات ساخنة" },
+                { id: "p5", name: "شاي بالنعناع 🍵", price: 15, category: "مشروبات ساخنة" },
+                { id: "p6", name: "آيس كوفي 🧊☕", price: 50, category: "مشروبات باردة" },
+                { id: "p7", name: "عصير مانجو فريش 🥭", price: 35, category: "مشروبات باردة" },
+                { id: "p8", name: "عصير برتقال 🍊", price: 30, category: "مشروبات باردة" },
+                { id: "p9", name: "موهيتو فراولة 🍓🍹", price: 40, category: "مشروبات باردة" },
+                { id: "p10", name: "ريد بول نعناع 🥤", price: 45, category: "مشروبات باردة" },
+                { id: "p11", name: "مياه معدنية 💧", price: 10, category: "مشروبات باردة" },
+                { id: "p12", name: "تشيز كيك فراولة 🍰", price: 60, category: "حلويات" },
+                { id: "p13", name: "مولتن كيك 🍫", price: 65, category: "حلويات" },
+                { id: "p14", name: "براونيز شوكولاتة 🍩", price: 50, category: "حلويات" }
+            ];
+
+            // زراعة المستخدمين
+            if (!localStorage.getItem('pos_users')) {
+                localStorage.setItem('pos_users', JSON.stringify(defaultDemoUsers));
+            } else {
+                let currentUsers = JSON.parse(localStorage.getItem('pos_users'));
+                let needsUpdate = false;
+                defaultDemoUsers.forEach(demoUser => {
+                    let exists = currentUsers.find(u => u.username === demoUser.username);
+                    if (!exists) {
+                        currentUsers.push(demoUser);
+                        needsUpdate = true;
+                    }
+                });
+                if (needsUpdate) localStorage.setItem('pos_users', JSON.stringify(currentUsers));
+            }
+
+            // 🪄 زراعة المنتجات (لو المنيو فاضي)
+            if (!localStorage.getItem('pos_products') || JSON.parse(localStorage.getItem('pos_products')).length === 0) {
+                localStorage.setItem('pos_products', JSON.stringify(defaultProducts));
+            }
+        };
+
+        // دالة التعبئة التلقائية وتفعيل الدخول
+        function autoFillAndLogin(user, pass) {
+            document.getElementById('username').value = user;
+            document.getElementById('password').value = pass;
+            document.getElementById('errorMsg').style.display = 'none';
+
+            setTimeout(() => {
+                document.querySelector('form').dispatchEvent(new Event('submit'));
+            }, 300);
+        }
+
+        // دالة تسجيل الدخول
+        function handleLogin(e) {
+            e.preventDefault();
+
+            const u = document.getElementById('username').value.trim();
+            const p = document.getElementById('password').value.trim();
+            const errorMsg = document.getElementById('errorMsg');
+
+            const usersDB = JSON.parse(localStorage.getItem('pos_users')) || [];
+            const validUser = usersDB.find(user => user.username === u && user.password === p);
+
+            if (validUser) {
+                sessionStorage.setItem('pos_current_user', JSON.stringify(validUser));
+
+                if (validUser.role === 'admin') {
+                    window.location.replace('dashboard.html');
+                } else if (validUser.role === 'accountant') {
+                    window.location.replace('reports.html');
+                } else {
+                    window.location.replace('index.html');
+                }
+            } else {
+                errorMsg.style.display = 'block';
+                document.getElementById('password').value = '';
+                document.getElementById('password').focus();
+            }
+        }
+    </script>
+
+</body>
+
+</html>
